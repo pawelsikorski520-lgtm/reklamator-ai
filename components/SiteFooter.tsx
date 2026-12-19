@@ -6,7 +6,7 @@ import { getSettings } from '@/lib/db';
 export default function SiteFooter() {
   const settings = getSettings();
   return (
-    <footer className="site-footer">
+    <footer className="site-footer app-footer">
       <div className="wrap">
         <div className="footer-grid">
           <div>

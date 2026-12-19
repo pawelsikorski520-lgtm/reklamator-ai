@@ -21,7 +21,7 @@ export default function SiteHeader({ user }: { user: { name: string; role: strin
   useEffect(() => setOpen(false), [pathname]);
 
   return (
-    <header className="site-header">
+    <header className="site-header app-bar">
       <div className="wrap site-header-inner">
         <Logo />
         <nav className="site-nav" aria-label="Nawigacja główna">
