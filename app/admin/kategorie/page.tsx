@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminCategoriesPage({ searchParams }: { searchParams: Promise<{ msg?: string; blad?: string }> }) {
   const sp = await searchParams;
-  const categories = getCategories(false);
+  const categories = await getCategories(false);
   return (
     <>
       <div className="page-head">

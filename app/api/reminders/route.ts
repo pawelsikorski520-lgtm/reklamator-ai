@@ -25,16 +25,15 @@ export async function POST(req: Request) {
   if (!remindAt) return jsonError('Podaj poprawną datę i godzinę przypomnienia.');
   let documentId: string | null = null;
   if (d.documentId) {
-    const doc = getDocument(d.documentId);
+    const doc = await getDocument(d.documentId);
     if (!doc || doc.user_id !== user.id) return jsonError('Nie znaleziono powiązanej sprawy.', 404);
     documentId = doc.id;
   }
   const id = randomUUID();
   const now = nowIso();
-  getDb()
-    .prepare('INSERT INTO reminders (id, user_id, document_id, title, note_enc, remind_at, done, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)')
-    .run(id, user.id, documentId, d.title, d.note ? encryptText(d.note) : null, remindAt, now);
-  logEvent('reminder_created', { documentId: documentId ?? '' }, user.id);
+  const db = await getDb();
+  await db.execute({ sql: 'INSERT INTO reminders (id, user_id, document_id, title, note_enc, remind_at, done, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)', args: [id, user.id, documentId, d.title, d.note ? encryptText(d.note) : null, remindAt, now] });
+  await logEvent('reminder_created', { documentId: documentId ?? '' }, user.id);
   return NextResponse.json(
     { ok: true, reminder: { id, title: d.title, note: d.note, remindAt, done: false, documentId, createdAt: now }, message: 'Przypomnienie zostało dodane.' },
     { status: 201 },

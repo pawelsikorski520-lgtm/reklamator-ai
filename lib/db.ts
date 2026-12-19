@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { createClient, Client } from '@libsql/client';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -177,7 +177,7 @@ export type CreditSummary = {
   pdf: boolean;
 };
 
-type GlobalWithDb = typeof globalThis & { __reklamatorDb?: Database.Database };
+type GlobalWithDb = typeof globalThis & { __reklamatorDb?: Client };
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -390,127 +390,123 @@ CREATE INDEX IF NOT EXISTS idx_reminders_user ON reminders(user_id, remind_at);
 
 export const nowIso = () => new Date().toISOString();
 
-function createDb(): Database.Database {
-  const dbPath = process.env.DATABASE_PATH || path.join(process.cwd(), 'data', 'reklamator.db');
-  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  const db = new Database(dbPath);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
-  db.pragma('busy_timeout = 5000');
-  db.exec(SCHEMA);
-  seed(db);
+async function createDbClient(): Promise<Client> {
+  const url = process.env.TURSO_DATABASE_URL || `file:${path.join(process.cwd(), 'data', 'reklamator.db')}`;
+  const authToken = process.env.TURSO_AUTH_TOKEN;
+  return createClient({ url, authToken });
+}
+
+let initPromise: Promise<void> | null = null;
+
+async function ensureInit(): Promise<Client> {
+  const g = globalThis as GlobalWithDb;
+  if (!g.__reklamatorDb) {
+    g.__reklamatorDb = await createDbClient();
+  }
+  const db = g.__reklamatorDb;
+  if (!initPromise) {
+    initPromise = (async () => {
+      await db.executeMultiple(SCHEMA);
+      await seedDb(db);
+    })();
+  }
+  await initPromise;
   return db;
 }
 
-function seed(db: Database.Database) {
-  const insertPlan = db.prepare(`
-    INSERT OR IGNORE INTO plans (id, name, price_grosze, currency, tagline, features_json, complaint_credits, response_credits, appeal_credits, ocr_credits, docx_allowed, pdf_allowed, revisions_per_doc, badge, sort_order, active)
-    VALUES (@id, @name, @priceGrosze, 'pln', @tagline, @featuresJson, @complaintCredits, @responseCredits, @appealCredits, @ocrCredits, @docxAllowed, @pdfAllowed, @revisionsPerDoc, @badge, @sortOrder, 1)
-  `);
-  for (const p of PLANS_SEED) {
-    insertPlan.run({
-      id: p.id,
-      name: p.name,
-      priceGrosze: p.priceGrosze,
-      tagline: p.tagline,
-      featuresJson: JSON.stringify(p.features),
-      complaintCredits: p.complaintCredits,
-      responseCredits: p.responseCredits,
-      appealCredits: p.appealCredits,
-      ocrCredits: p.ocrCredits,
-      docxAllowed: p.docxAllowed,
-      pdfAllowed: p.pdfAllowed,
-      revisionsPerDoc: p.revisionsPerDoc,
-      badge: p.badge,
-      sortOrder: p.sortOrder,
-    });
-  }
-
-  const insertCategory = db.prepare(`
-    INSERT OR IGNORE INTO categories (slug, name, icon, description, intro, seo_title, seo_description, keywords, claim_options_json, checklist_json, response_days, response_note, response_basis, response_verified, sort_order, active)
-    VALUES (@slug, @name, @icon, @description, @intro, @seoTitle, @seoDescription, @keywords, @claimOptionsJson, @checklistJson, @responseDays, @responseNote, @responseBasis, @responseVerified, @sortOrder, 1)
-  `);
-  for (const c of CATEGORIES_SEED) {
-    insertCategory.run({
-      slug: c.slug,
-      name: c.name,
-      icon: c.icon,
-      description: c.description,
-      intro: c.intro,
-      seoTitle: c.seoTitle,
-      seoDescription: c.seoDescription,
-      keywords: c.keywords,
-      claimOptionsJson: JSON.stringify(c.claimOptions),
-      checklistJson: JSON.stringify(c.checklist),
-      responseDays: c.responseDays,
-      responseNote: c.responseNote,
-      responseBasis: c.responseBasis,
-      responseVerified: c.responseVerified,
-      sortOrder: c.sortOrder,
-    });
-  }
-
-  const faqCount = (db.prepare('SELECT COUNT(*) AS c FROM faqs').get() as { c: number }).c;
-  if (faqCount === 0) {
-    const insertFaq = db.prepare('INSERT INTO faqs (question, answer, category, sort_order, published) VALUES (?, ?, ?, ?, 1)');
-    for (const f of FAQS_SEED) insertFaq.run(f.question, f.answer, f.category, f.sortOrder);
-  }
-
-  const insertSetting = db.prepare('INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)');
-  for (const [key, value] of Object.entries(SETTINGS_SEED)) insertSetting.run(key, value);
-
-  ensureAdmin(db);
+export async function getDb(): Promise<Client> {
+  return ensureInit();
 }
 
-function ensureAdmin(db: Database.Database) {
+async function seedDb(db: Client) {
+  for (const p of PLANS_SEED) {
+    await db.execute({
+      sql: `INSERT OR IGNORE INTO plans (id, name, price_grosze, currency, tagline, features_json, complaint_credits, response_credits, appeal_credits, ocr_credits, docx_allowed, pdf_allowed, revisions_per_doc, badge, sort_order, active)
+            VALUES (?, ?, ?, 'pln', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      args: [p.id, p.name, p.priceGrosze, p.tagline, JSON.stringify(p.features), p.complaintCredits, p.responseCredits, p.appealCredits, p.ocrCredits, p.docxAllowed, p.pdfAllowed, p.revisionsPerDoc, p.badge, p.sortOrder],
+    });
+  }
+
+  for (const c of CATEGORIES_SEED) {
+    await db.execute({
+      sql: `INSERT OR IGNORE INTO categories (slug, name, icon, description, intro, seo_title, seo_description, keywords, claim_options_json, checklist_json, response_days, response_note, response_basis, response_verified, sort_order, active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      args: [c.slug, c.name, c.icon, c.description, c.intro, c.seoTitle, c.seoDescription, c.keywords, JSON.stringify(c.claimOptions), JSON.stringify(c.checklist), c.responseDays, c.responseNote, c.responseBasis, c.responseVerified, c.sortOrder],
+    });
+  }
+
+  const faqResult = await db.execute('SELECT COUNT(*) AS c FROM faqs');
+  const faqCount = (faqResult.rows[0] as unknown as any)?.c ?? 0;
+  if (faqCount === 0) {
+    for (const f of FAQS_SEED) {
+      await db.execute({
+        sql: 'INSERT INTO faqs (question, answer, category, sort_order, published) VALUES (?, ?, ?, ?, 1)',
+        args: [f.question, f.answer, f.category, f.sortOrder],
+      });
+    }
+  }
+
+  for (const [key, value] of Object.entries(SETTINGS_SEED)) {
+    await db.execute({
+      sql: 'INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)',
+      args: [key, value],
+    });
+  }
+
+  await ensureAdmin(db);
+}
+
+async function ensureAdmin(db: Client) {
   const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD || '';
   if (!email || !password) return;
-  const existing = db.prepare('SELECT id, role FROM users WHERE email = ?').get(email) as { id: string; role: string } | undefined;
+  const result = await db.execute({ sql: 'SELECT id, role FROM users WHERE email = ?', args: [email] });
+  const existing = result.rows[0] as unknown as { id: string; role: string } | undefined;
   if (existing) {
     if (existing.role !== 'admin') {
-      db.prepare("UPDATE users SET role = 'admin', updated_at = ? WHERE id = ?").run(nowIso(), existing.id);
+      await db.execute({ sql: "UPDATE users SET role = 'admin', updated_at = ? WHERE id = ?", args: [nowIso(), existing.id] });
     }
     return;
   }
   const now = nowIso();
   const id = randomUUID();
-  db.prepare(
-    `INSERT INTO users (id, email, password_hash, name, role, created_at, updated_at) VALUES (?, ?, ?, 'Administrator', 'admin', ?, ?)`,
-  ).run(id, email, scryptPassword(password), now, now);
+  await db.execute({
+    sql: `INSERT INTO users (id, email, password_hash, name, role, created_at, updated_at) VALUES (?, ?, ?, 'Administrator', 'admin', ?, ?)`,
+    args: [id, email, scryptPassword(password), now, now],
+  });
 }
 
-export function getDb(): Database.Database {
-  const g = globalThis as GlobalWithDb;
-  if (!g.__reklamatorDb) {
-    g.__reklamatorDb = createDb();
-  }
-  return g.__reklamatorDb;
+function rowToObj(row: any): any {
+  if (!row) return null;
+  // libsql returns rows as objects already when using execute
+  return row;
 }
 
-export function parsePlan(row: PlanRow): Plan {
+export function parsePlan(row: any): Plan {
   let features: string[] = [];
   try {
     features = JSON.parse(row.features_json) as string[];
   } catch {
     features = [];
   }
-  return { ...row, features };
+  return { ...row, features } as Plan;
 }
 
-export function getPlans(activeOnly = true): Plan[] {
-  const rows = getDb()
-    .prepare(`SELECT * FROM plans ${activeOnly ? 'WHERE active = 1' : ''} ORDER BY sort_order ASC, price_grosze ASC`)
-    .all() as PlanRow[];
-  return rows.map(parsePlan);
+export async function getPlans(activeOnly = true): Promise<Plan[]> {
+  const db = await getDb();
+  const sql = `SELECT * FROM plans ${activeOnly ? 'WHERE active = 1' : ''} ORDER BY sort_order ASC, price_grosze ASC`;
+  const result = await db.execute(sql);
+  return result.rows.map(parsePlan);
 }
 
-export function getPlan(id: string): Plan | null {
-  const row = getDb().prepare('SELECT * FROM plans WHERE id = ?').get(id) as PlanRow | undefined;
+export async function getPlan(id: string): Promise<Plan | null> {
+  const db = await getDb();
+  const result = await db.execute({ sql: 'SELECT * FROM plans WHERE id = ?', args: [id] });
+  const row = result.rows[0];
   return row ? parsePlan(row) : null;
 }
 
-export function parseCategory(row: CategoryRow): Category {
+export function parseCategory(row: any): Category {
   let claimOptions: string[] = [];
   let checklist: string[] = [];
   try {
@@ -528,61 +524,74 @@ export function parseCategory(row: CategoryRow): Category {
     responseNote: row.response_note,
     responseBasis: row.response_basis,
     responseVerified: row.response_verified,
-  };
+  } as Category;
 }
 
-export function getCategories(activeOnly = true): Category[] {
-  const rows = getDb()
-    .prepare(`SELECT * FROM categories ${activeOnly ? 'WHERE active = 1' : ''} ORDER BY sort_order ASC, id ASC`)
-    .all() as CategoryRow[];
-  return rows.map(parseCategory);
+export async function getCategories(activeOnly = true): Promise<Category[]> {
+  const db = await getDb();
+  const sql = `SELECT * FROM categories ${activeOnly ? 'WHERE active = 1' : ''} ORDER BY sort_order ASC, id ASC`;
+  const result = await db.execute(sql);
+  return result.rows.map(parseCategory);
 }
 
-export function getCategory(slug: string): Category | null {
-  const row = getDb().prepare('SELECT * FROM categories WHERE slug = ?').get(slug) as CategoryRow | undefined;
+export async function getCategory(slug: string): Promise<Category | null> {
+  const db = await getDb();
+  const result = await db.execute({ sql: 'SELECT * FROM categories WHERE slug = ?', args: [slug] });
+  const row = result.rows[0];
   return row ? parseCategory(row) : null;
 }
 
-export function getSettings(): Record<string, string> {
-  const rows = getDb().prepare('SELECT key, value FROM site_settings').all() as { key: string; value: string }[];
+export async function getSettings(): Promise<Record<string, string>> {
+  const db = await getDb();
+  const result = await db.execute('SELECT key, value FROM site_settings');
   const out: Record<string, string> = { ...SETTINGS_SEED };
-  for (const r of rows) out[r.key] = r.value;
+  for (const r of result.rows) {
+    out[(r as any).key] = (r as any).value;
+  }
   return out;
 }
 
-export function getSetting(key: string): string {
-  return getSettings()[key] ?? '';
+export async function getSetting(key: string): Promise<string> {
+  const settings = await getSettings();
+  return settings[key] ?? '';
 }
 
-export function getFaqs(publishedOnly = true) {
-  return getDb()
-    .prepare(`SELECT * FROM faqs ${publishedOnly ? 'WHERE published = 1' : ''} ORDER BY sort_order ASC, id ASC`)
-    .all() as { id: number; question: string; answer: string; category: string; sort_order: number; published: number }[];
+export async function getFaqs(publishedOnly = true) {
+  const db = await getDb();
+  const sql = `SELECT * FROM faqs ${publishedOnly ? 'WHERE published = 1' : ''} ORDER BY sort_order ASC, id ASC`;
+  const result = await db.execute(sql);
+  return result.rows as unknown as any[];
 }
 
-export function getTestimonials(approvedOnly = true) {
-  return getDb()
-    .prepare(`SELECT * FROM testimonials ${approvedOnly ? 'WHERE approved = 1' : ''} ORDER BY created_at DESC`)
-    .all() as { id: string; author: string; city: string; content: string; rating: number; approved: number; created_at: string }[];
+export async function getTestimonials(approvedOnly = true) {
+  const db = await getDb();
+  const sql = `SELECT * FROM testimonials ${approvedOnly ? 'WHERE approved = 1' : ''} ORDER BY created_at DESC`;
+  const result = await db.execute(sql);
+  return result.rows as unknown as any[];
 }
 
-export function getUserById(id: string): UserRow | null {
-  return (getDb().prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined) ?? null;
+export async function getUserById(id: string): Promise<UserRow | null> {
+  const db = await getDb();
+  const result = await db.execute({ sql: 'SELECT * FROM users WHERE id = ?', args: [id] });
+  return (result.rows[0] as unknown as UserRow | undefined) ?? null;
 }
 
-export function getUserByEmail(email: string): UserRow | null {
-  return (getDb().prepare('SELECT * FROM users WHERE email = ?').get(email.trim().toLowerCase()) as UserRow | undefined) ?? null;
+export async function getUserByEmail(email: string): Promise<UserRow | null> {
+  const db = await getDb();
+  const result = await db.execute({ sql: 'SELECT * FROM users WHERE email = ?', args: [email.trim().toLowerCase()] });
+  return (result.rows[0] as unknown as UserRow | undefined) ?? null;
 }
 
-export function getCreditSummary(userId: string): CreditSummary {
-  const row = getDb()
-    .prepare(
-      `SELECT COALESCE(SUM(complaint_credits), 0) AS complaint, COALESCE(SUM(response_credits), 0) AS response,
-              COALESCE(SUM(appeal_credits), 0) AS appeal, COALESCE(SUM(ocr_credits), 0) AS ocr,
-              COALESCE(MAX(docx_allowed), 0) AS docx, COALESCE(MAX(pdf_allowed), 0) AS pdf
-       FROM entitlements WHERE user_id = ?`,
-    )
-    .get(userId) as { complaint: number; response: number; appeal: number; ocr: number; docx: number; pdf: number };
+export async function getCreditSummary(userId: string): Promise<CreditSummary> {
+  const db = await getDb();
+  const result = await db.execute({
+    sql: `SELECT COALESCE(SUM(complaint_credits), 0) AS complaint, COALESCE(SUM(response_credits), 0) AS response,
+            COALESCE(SUM(appeal_credits), 0) AS appeal, COALESCE(SUM(ocr_credits), 0) AS ocr,
+            COALESCE(MAX(docx_allowed), 0) AS docx, COALESCE(MAX(pdf_allowed), 0) AS pdf
+     FROM entitlements WHERE user_id = ?`,
+    args: [userId],
+  });
+  const row = result.rows[0] as unknown as any;
   return {
     complaint: row.complaint,
     response: row.response,
@@ -593,19 +602,25 @@ export function getCreditSummary(userId: string): CreditSummary {
   };
 }
 
-export function getDocumentOwned(id: string, userId: string): DocumentRow | null {
-  return (getDb().prepare('SELECT * FROM documents WHERE id = ? AND user_id = ?').get(id, userId) as DocumentRow | undefined) ?? null;
+export async function getDocumentOwned(id: string, userId: string): Promise<DocumentRow | null> {
+  const db = await getDb();
+  const result = await db.execute({ sql: 'SELECT * FROM documents WHERE id = ? AND user_id = ?', args: [id, userId] });
+  return (result.rows[0] as unknown as DocumentRow | undefined) ?? null;
 }
 
-export function getDocument(id: string): DocumentRow | null {
-  return (getDb().prepare('SELECT * FROM documents WHERE id = ?').get(id) as DocumentRow | undefined) ?? null;
+export async function getDocument(id: string): Promise<DocumentRow | null> {
+  const db = await getDb();
+  const result = await db.execute({ sql: 'SELECT * FROM documents WHERE id = ?', args: [id] });
+  return (result.rows[0] as unknown as DocumentRow | undefined) ?? null;
 }
 
-export function logEvent(type: string, meta: Record<string, unknown> = {}, userId?: string | null) {
+export async function logEvent(type: string, meta: Record<string, unknown> = {}, userId?: string | null) {
   try {
-    getDb()
-      .prepare('INSERT INTO events (user_id, type, meta_json, created_at) VALUES (?, ?, ?, ?)')
-      .run(userId ?? null, type, JSON.stringify(meta), nowIso());
+    const db = await getDb();
+    await db.execute({
+      sql: 'INSERT INTO events (user_id, type, meta_json, created_at) VALUES (?, ?, ?, ?)',
+      args: [userId ?? null, type, JSON.stringify(meta), nowIso()],
+    });
   } catch (error) {
     console.error('Nie udało się zapisać zdarzenia analitycznego:', error);
   }
@@ -624,25 +639,23 @@ export function getConfigStatus() {
   };
 }
 
-/** Usuwa dane osobowe użytkownika, pozostawiając zanonimizowane rekordy księgowe. */
-export function deleteUserAccount(userId: string) {
-  const db = getDb();
-  const email = (db.prepare('SELECT email FROM users WHERE id = ?').get(userId) as { email: string } | undefined)?.email;
-  const tx = db.transaction(() => {
-    db.prepare('DELETE FROM documents WHERE user_id = ?').run(userId);
-    db.prepare('DELETE FROM uploads WHERE user_id = ?').run(userId);
-    db.prepare('DELETE FROM reminders WHERE user_id = ?').run(userId);
-    db.prepare('DELETE FROM notes WHERE user_id = ?').run(userId);
-    db.prepare('DELETE FROM response_analyses WHERE user_id = ?').run(userId);
-    db.prepare('DELETE FROM tickets WHERE user_id = ?').run(userId);
-    db.prepare('UPDATE purchases SET user_id = NULL, customer_email = NULL, stripe_session_id = CASE WHEN status = \'pending\' THEN NULL ELSE stripe_session_id END WHERE user_id = ?').run(userId);
-    db.prepare('UPDATE events SET user_id = NULL WHERE user_id = ?').run(userId);
-    db.prepare('DELETE FROM users WHERE id = ?').run(userId);
-  });
-  tx();
+export async function deleteUserAccount(userId: string): Promise<string | null> {
+  const db = await getDb();
+  const userResult = await db.execute({ sql: 'SELECT email FROM users WHERE id = ?', args: [userId] });
+  const email = (userResult.rows[0] as unknown as any)?.email;
+  await db.batch([
+    { sql: 'DELETE FROM documents WHERE user_id = ?', args: [userId] },
+    { sql: 'DELETE FROM uploads WHERE user_id = ?', args: [userId] },
+    { sql: 'DELETE FROM reminders WHERE user_id = ?', args: [userId] },
+    { sql: 'DELETE FROM notes WHERE user_id = ?', args: [userId] },
+    { sql: 'DELETE FROM response_analyses WHERE user_id = ?', args: [userId] },
+    { sql: 'DELETE FROM tickets WHERE user_id = ?', args: [userId] },
+    { sql: "UPDATE purchases SET user_id = NULL, customer_email = NULL, stripe_session_id = CASE WHEN status = 'pending' THEN NULL ELSE stripe_session_id END WHERE user_id = ?", args: [userId] },
+    { sql: 'UPDATE events SET user_id = NULL WHERE user_id = ?', args: [userId] },
+    { sql: 'DELETE FROM users WHERE id = ?', args: [userId] },
+  ], 'write');
   return email ?? null;
 }
 
-// Upewnij się, że baza i dane startowe istnieją już przy pierwszym imporcie.
-getDb();
-
+// Export getDb for direct use by other files (they need to await it)
+export { getDb as getDbAsync };

@@ -13,7 +13,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const user = await getCurrentUser();
   if (!user) return jsonError('Zaloguj się, aby pobrać dokument.', 401);
   const { id } = await ctx.params;
-  const doc = getDocument(id);
+  const doc = await getDocument(id);
   if (!doc || doc.user_id !== user.id) return jsonError('Nie znaleziono dokumentu.', 404);
 
   const url = new URL(req.url);
@@ -34,7 +34,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   try {
     if (format === 'pdf') {
       const buffer = await generatePdfBuffer(content, { title: doc.title });
-      logEvent('document_downloaded', { format: 'pdf', type: doc.document_type }, user.id);
+      await logEvent('document_downloaded', { format: 'pdf', type: doc.document_type }, user.id);
       return new Response(new Uint8Array(buffer), {
         headers: {
           'Content-Type': 'application/pdf',
@@ -45,7 +45,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       });
     }
     const buffer = await generateDocxBuffer(content, doc.title);
-    logEvent('document_downloaded', { format: 'docx', type: doc.document_type }, user.id);
+    await logEvent('document_downloaded', { format: 'docx', type: doc.document_type }, user.id);
     return new Response(new Uint8Array(buffer), {
       headers: {
         'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

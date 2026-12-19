@@ -12,14 +12,15 @@ export const metadata: Metadata = { title: 'Moje dokumenty' };
 export default async function DocumentsPage() {
   const user = await getCurrentUser();
   if (!user) redirect('/logowanie?next=/panel/dokumenty');
-  const credits = getCreditSummary(user.id);
-  const rows = getDb()
-    .prepare(
-      `SELECT d.id, d.title, d.document_type, d.status, d.updated_at, d.submitted_at, d.response_due_at, d.rating, COALESCE(c.name, '') AS category_name
+  const credits = await getCreditSummary(user.id);
+  const db = await getDb();
+  const rowsResult = await db.execute({
+    sql: `SELECT d.id, d.title, d.document_type, d.status, d.updated_at, d.submitted_at, d.response_due_at, d.rating, COALESCE(c.name, '') AS category_name
        FROM documents d LEFT JOIN categories c ON c.slug = d.category_slug
        WHERE d.user_id = ? ORDER BY d.updated_at DESC`,
-    )
-    .all(user.id) as { id: string; title: string; document_type: string; status: string; updated_at: string; submitted_at: string | null; response_due_at: string | null; rating: number | null; category_name: string }[];
+    args: [user.id],
+  });
+  const rows = rowsResult.rows as unknown as { id: string; title: string; document_type: string; status: string; updated_at: string; submitted_at: string | null; response_due_at: string | null; rating: number | null; category_name: string }[];
   const docs: DocListRow[] = rows.map((r) => ({
     id: r.id,
     title: r.title,

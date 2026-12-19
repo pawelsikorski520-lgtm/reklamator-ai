@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default async function AssistantPage({ searchParams }: { searchParams: Promise<{ kategoria?: string }> }) {
   const { kategoria } = await searchParams;
-  const categories = getCategories(true);
+  const categories = await getCategories(true);
   const aiConfigured = Boolean(process.env.OPENAI_API_KEY);
   return (
     <>

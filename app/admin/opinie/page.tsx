@@ -8,7 +8,9 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminTestimonialsPage({ searchParams }: { searchParams: Promise<{ msg?: string; blad?: string }> }) {
   const sp = await searchParams;
-  const rows = getDb().prepare('SELECT * FROM testimonials ORDER BY created_at DESC').all() as { id: string; author: string; city: string; content: string; rating: number; approved: number; created_at: string }[];
+  const db = await getDb();
+  const rowsResult = await db.execute('SELECT * FROM testimonials ORDER BY created_at DESC');
+  const rows = rowsResult.rows as unknown as { id: string; author: string; city: string; content: string; rating: number; approved: number; created_at: string }[];
   const approvedCount = rows.filter((r) => r.approved).length;
   return (
     <>

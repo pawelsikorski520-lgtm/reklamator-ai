@@ -11,14 +11,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const user = await getCurrentUser();
   if (!user) return jsonError('Zaloguj się, aby ocenić dokument.', 401);
   const { id } = await ctx.params;
-  const doc = getDocument(id);
+  const doc = await getDocument(id);
   if (!doc || doc.user_id !== user.id) return jsonError('Nie znaleziono dokumentu.', 404);
   const parsed = ratingSchema.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(zodMessage(parsed.error));
   const now = nowIso();
-  getDb()
-    .prepare('UPDATE documents SET rating = ?, rating_comment = ?, rated_at = ?, updated_at = ? WHERE id = ? AND user_id = ?')
-    .run(parsed.data.rating, parsed.data.comment || null, now, now, id, user.id);
-  logEvent('document_rated', { rating: parsed.data.rating, type: doc.document_type }, user.id);
+  const db = await getDb();
+  await db.execute({ sql: 'UPDATE documents SET rating = ?, rating_comment = ?, rated_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', args: [parsed.data.rating, parsed.data.comment || null, now, now, id, user.id] });
+  await logEvent('document_rated', { rating: parsed.data.rating, type: doc.document_type }, user.id);
   return NextResponse.json({ ok: true, message: 'Dziękujemy za ocenę dokumentu.' });
 }

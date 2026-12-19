@@ -4,7 +4,7 @@ import { GUIDES } from '@/lib/guides';
 
 export const dynamic = 'force-dynamic';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
   const now = new Date();
   const staticPaths: { path: string; priority: number; freq: 'daily' | 'weekly' | 'monthly' | 'yearly' }[] = [
@@ -27,7 +27,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: p.freq,
     priority: p.priority,
   }));
-  for (const c of getCategories(true)) {
+  const categories = await getCategories(true);
+  for (const c of categories) {
     entries.push({ url: `${base}/reklamacje/${c.slug}`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 });
   }
   for (const g of GUIDES) {

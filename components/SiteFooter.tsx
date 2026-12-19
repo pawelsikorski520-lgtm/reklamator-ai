@@ -3,8 +3,8 @@ import { Mail } from 'lucide-react';
 import Logo from './Logo';
 import { getSettings } from '@/lib/db';
 
-export default function SiteFooter() {
-  const settings = getSettings();
+export default async function SiteFooter() {
+  const settings = await getSettings();
   return (
     <footer className="site-footer app-footer">
       <div className="wrap">

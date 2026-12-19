@@ -17,7 +17,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const user = await getCurrentUser();
   if (!user) return jsonError('Zaloguj się, aby zarządzać sprawą.', 401);
   const { id } = await ctx.params;
-  const doc = getDocument(id);
+  const doc = await getDocument(id);
   if (!doc || doc.user_id !== user.id) return jsonError('Nie znaleziono dokumentu.', 404);
   const parsed = caseUpdateSchema.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(zodMessage(parsed.error));
@@ -41,7 +41,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   let responseBasis: string | null = doc.response_rule_basis;
 
   if (d.applySuggestedDeadline) {
-    const category = getCategory(doc.category_slug);
+    const category = await getCategory(doc.category_slug);
     if (!category || !category.responseVerified || category.responseDays === null) {
       return jsonError(
         'Dla tej kategorii nie wyznaczamy automatycznie terminu odpowiedzi. Sprawdź umowę i aktualne przepisy, a następnie ustaw termin ręcznie.',
@@ -69,12 +69,12 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     }
   }
 
-  getDb()
-    .prepare(
-      `UPDATE documents SET status = ?, submitted_at = ?, response_due_at = ?, response_rule_note = ?, response_rule_basis = ?, updated_at = ? WHERE id = ? AND user_id = ?`,
-    )
-    .run(status, submittedAt, responseDueAt, responseNote, responseBasis, nowIso(), id, user.id);
-  logEvent('case_updated', { status }, user.id);
+  const db = await getDb();
+  await db.execute({
+    sql: `UPDATE documents SET status = ?, submitted_at = ?, response_due_at = ?, response_rule_note = ?, response_rule_basis = ?, updated_at = ? WHERE id = ? AND user_id = ?`,
+    args: [status, submittedAt, responseDueAt, responseNote, responseBasis, nowIso(), id, user.id],
+  });
+  await logEvent('case_updated', { status }, user.id);
   return NextResponse.json({
     ok: true,
     case: {

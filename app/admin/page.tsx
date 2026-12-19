@@ -9,29 +9,29 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminOverview({ searchParams }: { searchParams: Promise<{ msg?: string; blad?: string }> }) {
   const sp = await searchParams;
-  const db = getDb();
-  const one = <T,>(sql: string, ...params: unknown[]): T => db.prepare(sql).get(...params) as T;
-  const all = <T,>(sql: string, ...params: unknown[]): T[] => db.prepare(sql).all(...params) as T[];
+  const db = await getDb();
+  const one = async <T,>(sql: string, ...params: unknown[]): Promise<T> => (await db.execute({ sql, args: params as any[] })).rows[0] as unknown as unknown as T;
+  const all = async <T,>(sql: string, ...params: unknown[]): Promise<T[]> => (await db.execute({ sql, args: params as any[] })).rows as unknown as unknown as T[];
 
   const since30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  const usersTotal = one<{ c: number }>('SELECT COUNT(*) AS c FROM users').c;
-  const usersNew = one<{ c: number }>('SELECT COUNT(*) AS c FROM users WHERE created_at >= ?', since30).c;
-  const docsTotal = one<{ c: number }>('SELECT COUNT(*) AS c FROM documents').c;
-  const docs30 = one<{ c: number }>('SELECT COUNT(*) AS c FROM documents WHERE created_at >= ?', since30).c;
-  const revenue = one<{ sum: number; cnt: number }>("SELECT COALESCE(SUM(amount_grosze),0) AS sum, COUNT(*) AS cnt FROM purchases WHERE source IN ('stripe','transfer') AND status = 'paid'");
-  const granted = one<{ c: number }>("SELECT COUNT(*) AS c FROM purchases WHERE status = 'granted'").c;
-  const pending = one<{ c: number }>("SELECT COUNT(*) AS c FROM purchases WHERE status = 'pending'").c;
-  const ticketsNew = one<{ c: number }>("SELECT COUNT(*) AS c FROM tickets WHERE status = 'new'").c;
-  const ticketsTotal = one<{ c: number }>('SELECT COUNT(*) AS c FROM tickets').c;
-  const aiDocs = one<{ c: number }>("SELECT COUNT(*) AS c FROM documents WHERE ai_mode = 'ai'").c;
-  const avgRating = one<{ v: number | null }>('SELECT AVG(rating) AS v FROM documents WHERE rating IS NOT NULL').v;
-  const ratedCount = one<{ c: number }>('SELECT COUNT(*) AS c FROM documents WHERE rating IS NOT NULL').c;
+  const usersTotal = (await one<{ c: number }>('SELECT COUNT(*) AS c FROM users')).c;
+  const usersNew = (await one<{ c: number }>('SELECT COUNT(*) AS c FROM users WHERE created_at >= ?', since30)).c;
+  const docsTotal = (await one<{ c: number }>('SELECT COUNT(*) AS c FROM documents')).c;
+  const docs30 = (await one<{ c: number }>('SELECT COUNT(*) AS c FROM documents WHERE created_at >= ?', since30)).c;
+  const revenue = await one<{ sum: number; cnt: number }>("SELECT COALESCE(SUM(amount_grosze),0) AS sum, COUNT(*) AS cnt FROM purchases WHERE source IN ('stripe','transfer') AND status = 'paid'");
+  const granted = (await one<{ c: number }>("SELECT COUNT(*) AS c FROM purchases WHERE status = 'granted'")).c;
+  const pending = (await one<{ c: number }>("SELECT COUNT(*) AS c FROM purchases WHERE status = 'pending'")).c;
+  const ticketsNew = (await one<{ c: number }>("SELECT COUNT(*) AS c FROM tickets WHERE status = 'new'")).c;
+  const ticketsTotal = (await one<{ c: number }>('SELECT COUNT(*) AS c FROM tickets')).c;
+  const aiDocs = (await one<{ c: number }>("SELECT COUNT(*) AS c FROM documents WHERE ai_mode = 'ai'")).c;
+  const avgRating = (await one<{ v: number | null }>('SELECT AVG(rating) AS v FROM documents WHERE rating IS NOT NULL')).v;
+  const ratedCount = (await one<{ c: number }>('SELECT COUNT(*) AS c FROM documents WHERE rating IS NOT NULL')).c;
   const config = getConfigStatus();
 
-  const recentUsers = all<{ id: string; name: string; email: string; role: string; created_at: string }>('SELECT id, name, email, role, created_at FROM users ORDER BY created_at DESC LIMIT 6');
-  const recentPurchases = all<{ id: string; plan_id: string; amount_grosze: number; status: string; source: string; customer_email: string | null; created_at: string }>('SELECT id, plan_id, amount_grosze, status, source, customer_email, created_at FROM purchases ORDER BY created_at DESC LIMIT 6');
-  const recentTickets = all<{ id: string; name: string; email: string; type: string; subject: string; status: string; created_at: string }>('SELECT id, name, email, type, subject, status, created_at FROM tickets ORDER BY created_at DESC LIMIT 5');
-  const recentDocs = all<{ id: string; title: string; status: string; document_type: string; ai_mode: string; created_at: string; user_email: string }>('SELECT d.id, d.title, d.status, d.document_type, d.ai_mode, d.created_at, u.email AS user_email FROM documents d JOIN users u ON u.id = d.user_id ORDER BY d.created_at DESC LIMIT 6');
+  const recentUsers = await all<{ id: string; name: string; email: string; role: string; created_at: string }>('SELECT id, name, email, role, created_at FROM users ORDER BY created_at DESC LIMIT 6');
+  const recentPurchases = await all<{ id: string; plan_id: string; amount_grosze: number; status: string; source: string; customer_email: string | null; created_at: string }>('SELECT id, plan_id, amount_grosze, status, source, customer_email, created_at FROM purchases ORDER BY created_at DESC LIMIT 6');
+  const recentTickets = await all<{ id: string; name: string; email: string; type: string; subject: string; status: string; created_at: string }>('SELECT id, name, email, type, subject, status, created_at FROM tickets ORDER BY created_at DESC LIMIT 5');
+  const recentDocs = await all<{ id: string; title: string; status: string; document_type: string; ai_mode: string; created_at: string; user_email: string }>('SELECT d.id, d.title, d.status, d.document_type, d.ai_mode, d.created_at, u.email AS user_email FROM documents d JOIN users u ON u.id = d.user_id ORDER BY d.created_at DESC LIMIT 6');
 
   return (
     <>

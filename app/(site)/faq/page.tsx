@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/faq' },
 };
 
-export default function FaqPage() {
-  const faqs = getFaqs(true);
+export default async function FaqPage() {
+  const faqs = await getFaqs(true);
   const groups = Array.from(new Set(faqs.map((f) => f.category)));
   const jsonLd = {
     '@context': 'https://schema.org',

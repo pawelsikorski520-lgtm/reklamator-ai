@@ -14,6 +14,6 @@ export const metadata: Metadata = {
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
   if (!user) redirect('/logowanie?next=/panel');
-  const credits = getCreditSummary(user.id);
+  const credits = await getCreditSummary(user.id);
   return <PanelShell user={user} credits={credits}>{children}</PanelShell>;
 }

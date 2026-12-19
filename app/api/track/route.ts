@@ -15,6 +15,6 @@ export async function POST(req: Request) {
   const type = typeof body?.type === 'string' && ALLOWED.has(body.type) ? body.type : 'page_view';
   const path = typeof body?.path === 'string' ? body.path.slice(0, 180) : '/';
   const user = await getCurrentUser();
-  logEvent(type, { path }, user?.id);
+  await logEvent(type, { path }, user?.id);
   return NextResponse.json({ ok: true });
 }

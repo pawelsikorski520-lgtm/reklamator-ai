@@ -24,8 +24,9 @@ export async function POST(req: Request) {
 
   const parsed = schema.safeParse(await readJson(req));
   if (!parsed.success) return jsonError('Nieprawidłowe dane płatności.');
-  const db = getDb();
-  const purchase = db.prepare('SELECT id, user_id, plan_id, amount_grosze, status, source FROM purchases WHERE id = ?').get(parsed.data.purchaseId) as
+  const db = await getDb();
+  const purchaseResult = await db.execute({ sql: 'SELECT id, user_id, plan_id, amount_grosze, status, source FROM purchases WHERE id = ?', args: [parsed.data.purchaseId] });
+  const purchase = purchaseResult.rows[0] as unknown as
     | { id: string; user_id: string | null; plan_id: string; amount_grosze: number; status: string; source: string }
     | undefined;
   if (!purchase || purchase.user_id !== user.id || purchase.source !== 'test') {
@@ -36,14 +37,14 @@ export async function POST(req: Request) {
   }
 
   if (parsed.data.action === 'cancel') {
-    db.prepare("UPDATE purchases SET status = 'cancelled', note = 'Płatność testowa anulowana.' WHERE id = ?").run(purchase.id);
+    await db.execute({ sql: "UPDATE purchases SET status = 'cancelled', note = 'Płatność testowa anulowana.' WHERE id = ?", args: [purchase.id] });
     return NextResponse.json({ ok: true, status: 'cancelled' });
   }
 
-  const result = fulfillPurchase({ purchaseId: purchase.id });
+  const result = await fulfillPurchase({ purchaseId: purchase.id });
   if (!result.fulfilled) return jsonError('Nie udało się potwierdzić płatności testowej.', 409);
-  db.prepare("UPDATE purchases SET note = ? WHERE id = ?").run('Płatność testowa (symulacja) — potwierdzona, bez obciążenia. ' + nowIso(), purchase.id);
-  const plan = getPlan(purchase.plan_id);
-  logEvent('purchase_test_paid', { planId: purchase.plan_id, amount: purchase.amount_grosze, purchaseId: purchase.id }, user.id);
+  await db.execute({ sql: "UPDATE purchases SET note = ? WHERE id = ?", args: ['Płatność testowa (symulacja) — potwierdzona, bez obciążenia. ' + nowIso(), purchase.id] });
+  const plan = await getPlan(purchase.plan_id);
+  await logEvent('purchase_test_paid', { planId: purchase.plan_id, amount: purchase.amount_grosze, purchaseId: purchase.id }, user.id);
   return NextResponse.json({ ok: true, status: 'paid', planName: plan?.name ?? null });
 }

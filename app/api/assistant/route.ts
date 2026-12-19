@@ -14,13 +14,13 @@ export async function POST(req: Request) {
   if (!limit.ok) return jsonError('Zbyt wiele pytań w krótkim czasie. Odczekaj chwilę.', 429, { retryAfter: limit.retryAfter });
   const parsed = assistantSchema.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(zodMessage(parsed.error));
-  const category = parsed.data.categorySlug ? getCategory(parsed.data.categorySlug) : null;
+  const category = parsed.data.categorySlug ? await getCategory(parsed.data.categorySlug) : null;
   const user = await getCurrentUser();
   const assistant = await assistantAnswer({
     message: parsed.data.message,
     category: category && category.active ? category : null,
     history: parsed.data.history,
   });
-  logEvent('assistant_query', { category: category?.slug ?? '', mode: assistant.mode }, user?.id);
+  await logEvent('assistant_query', { category: category?.slug ?? '', mode: assistant.mode }, user?.id);
   return NextResponse.json({ ok: true, assistant });
 }

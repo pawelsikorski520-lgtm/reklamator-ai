@@ -39,35 +39,49 @@ const EVENT_LABELS: Record<string, string> = {
 };
 
 export default async function AdminStatsPage() {
-  const db = getDb();
+  const db = await getDb();
   const months = lastMonths(6);
   const firstKey = months[0].key;
 
-  const revRows = db.prepare("SELECT substr(created_at,1,7) AS m, SUM(amount_grosze) AS s, COUNT(*) AS c FROM purchases WHERE source IN ('stripe','transfer') AND status='paid' AND substr(created_at,1,7) >= ? GROUP BY m").all(firstKey) as { m: string; s: number; c: number }[];
-  const docRows = db.prepare('SELECT substr(created_at,1,7) AS m, COUNT(*) AS c FROM documents WHERE substr(created_at,1,7) >= ? GROUP BY m').all(firstKey) as { m: string; c: number }[];
-  const userRows = db.prepare('SELECT substr(created_at,1,7) AS m, COUNT(*) AS c FROM users WHERE substr(created_at,1,7) >= ? GROUP BY m').all(firstKey) as { m: string; c: number }[];
+  const revRowsResult = await db.execute({ sql: "SELECT substr(created_at,1,7) AS m, SUM(amount_grosze) AS s, COUNT(*) AS c FROM purchases WHERE source IN ('stripe','transfer') AND status='paid' AND substr(created_at,1,7) >= ? GROUP BY m", args: [firstKey] });
+  const revRows = revRowsResult.rows as unknown as { m: string; s: number; c: number }[];
+  const docRowsResult = await db.execute({ sql: 'SELECT substr(created_at,1,7) AS m, COUNT(*) AS c FROM documents WHERE substr(created_at,1,7) >= ? GROUP BY m', args: [firstKey] });
+  const docRows = docRowsResult.rows as unknown as { m: string; c: number }[];
+  const userRowsResult = await db.execute({ sql: 'SELECT substr(created_at,1,7) AS m, COUNT(*) AS c FROM users WHERE substr(created_at,1,7) >= ? GROUP BY m', args: [firstKey] });
+  const userRows = userRowsResult.rows as unknown as { m: string; c: number }[];
   const revMap = new Map(revRows.map((r) => [r.m, r]));
   const docMap = new Map(docRows.map((r) => [r.m, r.c]));
   const userMap = new Map(userRows.map((r) => [r.m, r.c]));
   const maxRev = Math.max(1, ...months.map((m) => revMap.get(m.key)?.s || 0));
   const maxDoc = Math.max(1, ...months.map((m) => docMap.get(m.key) || 0));
 
-  const catRows = db.prepare("SELECT COALESCE(c.name, d.category_slug) AS name, COUNT(*) AS c FROM documents d LEFT JOIN categories c ON c.slug = d.category_slug GROUP BY d.category_slug ORDER BY c DESC LIMIT 12").all() as { name: string; c: number }[];
+  const catRowsResult = await db.execute("SELECT COALESCE(c.name, d.category_slug) AS name, COUNT(*) AS c FROM documents d LEFT JOIN categories c ON c.slug = d.category_slug GROUP BY d.category_slug ORDER BY c DESC LIMIT 12");
+  const catRows = catRowsResult.rows as unknown as { name: string; c: number }[];
   const maxCat = Math.max(1, ...catRows.map((c) => c.c));
 
-  const statusRows = db.prepare('SELECT status, COUNT(*) AS c FROM documents GROUP BY status').all() as { status: string; c: number }[];
-  const typeRows = db.prepare('SELECT document_type AS t, COUNT(*) AS c FROM documents GROUP BY document_type').all() as { t: string; c: number }[];
-  const aiRows = db.prepare('SELECT ai_mode AS m, COUNT(*) AS c FROM documents GROUP BY ai_mode').all() as { m: string; c: number }[];
+  const statusRowsResult = await db.execute('SELECT status, COUNT(*) AS c FROM documents GROUP BY status');
+  const statusRows = statusRowsResult.rows as unknown as { status: string; c: number }[];
+  const typeRowsResult = await db.execute('SELECT document_type AS t, COUNT(*) AS c FROM documents GROUP BY document_type');
+  const typeRows = typeRowsResult.rows as unknown as { t: string; c: number }[];
+  const aiRowsResult = await db.execute('SELECT ai_mode AS m, COUNT(*) AS c FROM documents GROUP BY ai_mode');
+  const aiRows = aiRowsResult.rows as unknown as { m: string; c: number }[];
   const totalDocs = statusRows.reduce((a, b) => a + b.c, 0) || 1;
 
-  const eventRows = db.prepare('SELECT type, COUNT(*) AS c FROM events GROUP BY type ORDER BY c DESC LIMIT 14').all() as { type: string; c: number }[];
-  const ratings = db.prepare('SELECT rating, COUNT(*) AS c FROM documents WHERE rating IS NOT NULL GROUP BY rating ORDER BY rating DESC').all() as { rating: number; c: number }[];
+  const eventRowsResult = await db.execute('SELECT type, COUNT(*) AS c FROM events GROUP BY type ORDER BY c DESC LIMIT 14');
+  const eventRows = eventRowsResult.rows as unknown as { type: string; c: number }[];
+  const ratingsResult = await db.execute('SELECT rating, COUNT(*) AS c FROM documents WHERE rating IS NOT NULL GROUP BY rating ORDER BY rating DESC');
+  const ratings = ratingsResult.rows as unknown as { rating: number; c: number }[];
   const totalRated = ratings.reduce((a, b) => a + b.c, 0);
-  const avgRatingRow = db.prepare('SELECT AVG(rating) AS v FROM documents WHERE rating IS NOT NULL').get() as { v: number | null };
-  const totalUsers = (db.prepare('SELECT COUNT(*) AS c FROM users').get() as { c: number }).c;
-  const payingUsers = (db.prepare("SELECT COUNT(DISTINCT user_id) AS c FROM purchases WHERE source IN ('stripe','transfer') AND status='paid' AND user_id IS NOT NULL").get() as { c: number }).c;
-  const revenue = (db.prepare("SELECT COALESCE(SUM(amount_grosze),0) AS s FROM purchases WHERE source IN ('stripe','transfer') AND status='paid'").get() as { s: number }).s;
-  const purchasesPaid = (db.prepare("SELECT COUNT(*) AS c FROM purchases WHERE source IN ('stripe','transfer') AND status='paid'").get() as { c: number }).c;
+  const avgRatingResult = await db.execute('SELECT AVG(rating) AS v FROM documents WHERE rating IS NOT NULL');
+  const avgRatingRow = avgRatingResult.rows[0] as unknown as { v: number | null };
+  const totalUsersResult = await db.execute('SELECT COUNT(*) AS c FROM users');
+  const totalUsers = (totalUsersResult.rows[0] as unknown as { c: number }).c;
+  const payingUsersResult = await db.execute("SELECT COUNT(DISTINCT user_id) AS c FROM purchases WHERE source IN ('stripe','transfer') AND status='paid' AND user_id IS NOT NULL");
+  const payingUsers = (payingUsersResult.rows[0] as unknown as { c: number }).c;
+  const revenueResult = await db.execute("SELECT COALESCE(SUM(amount_grosze),0) AS s FROM purchases WHERE source IN ('stripe','transfer') AND status='paid'");
+  const revenue = (revenueResult.rows[0] as unknown as { s: number }).s;
+  const purchasesPaidResult = await db.execute("SELECT COUNT(*) AS c FROM purchases WHERE source IN ('stripe','transfer') AND status='paid'");
+  const purchasesPaid = (purchasesPaidResult.rows[0] as unknown as { c: number }).c;
   const avgOrder = purchasesPaid > 0 ? Math.round(revenue / purchasesPaid) : 0;
 
   return (

@@ -14,7 +14,9 @@ const SEV_STYLE: Record<string, string> = { low: 'badge-gray', normal: 'badge-bl
 
 export default async function AdminTicketsPage({ searchParams }: { searchParams: Promise<{ msg?: string; blad?: string }> }) {
   const sp = await searchParams;
-  const rows = getDb().prepare('SELECT * FROM tickets ORDER BY CASE status WHEN \'new\' THEN 0 WHEN \'in_progress\' THEN 1 ELSE 2 END, created_at DESC LIMIT 300').all() as { id: string; user_id: string | null; name: string; email: string; type: string; subject: string; message_enc: string; page_url: string | null; severity: string | null; status: string; admin_note: string | null; created_at: string }[];
+  const db = await getDb();
+  const rowsResult = await db.execute("SELECT * FROM tickets ORDER BY CASE status WHEN 'new' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, created_at DESC LIMIT 300");
+  const rows = rowsResult.rows as unknown as { id: string; user_id: string | null; name: string; email: string; type: string; subject: string; message_enc: string; page_url: string | null; severity: string | null; status: string; admin_note: string | null; created_at: string }[];
   const newCount = rows.filter((r) => r.status === 'new').length;
 
   return (

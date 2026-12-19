@@ -41,7 +41,8 @@ export async function updateUserRole(fd: FormData) {
   const role = str(fd, 'role') === 'admin' ? 'admin' : 'user';
   if (!userId) fail(path, 'Brak użytkownika.');
   if (userId === admin.id && role !== 'admin') fail(path, 'Nie możesz odebrać sobie roli administratora.');
-  getDb().prepare('UPDATE users SET role = ?, updated_at = ? WHERE id = ?').run(role, nowIso(), userId);
+  const db1 = await getDb();
+  await db1.execute({ sql: 'UPDATE users SET role = ?, updated_at = ? WHERE id = ?', args: [role, nowIso(), userId] });
   revalidatePath(path);
   done(path, role === 'admin' ? 'Nadano uprawnienia administratora.' : 'Odebrano uprawnienia administratora.');
 }
@@ -52,28 +53,28 @@ export async function adminGrantPlan(fd: FormData) {
   const userId = str(fd, 'userId');
   const planId = str(fd, 'planId');
   const note = str(fd, 'note').slice(0, 300);
-  const result = grantPlanByAdmin({ userId, planId, note, adminId: admin.id });
+  const result = await grantPlanByAdmin({ userId, planId, note, adminId: admin.id });
   if (!result.ok) fail(path, result.error);
   revalidatePath(path);
   revalidatePath('/admin/platnosci');
-  done(path, `Pakiet ${getPlan(planId)?.name || planId} został nadany ręcznie. Nie jest liczony do przychodu.`);
+  const planName = (await getPlan(planId))?.name || planId;
+  done(path, `Pakiet ${planName} został nadany ręcznie. Nie jest liczony do przychodu.`);
 }
 
 export async function adminUpdatePlan(fd: FormData) {
   const path = '/admin/cennik';
   await guard(path);
   const id = str(fd, 'id');
-  const plan = getPlan(id);
+  const plan = await getPlan(id);
   if (!plan) fail(path, 'Nie znaleziono pakietu.');
   const priceZl = num(fd, 'price', plan.price_grosze / 100);
   if (id !== 'free' && priceZl < 1) fail(path, 'Cena płatnego pakietu musi wynosić co najmniej 1 zł.');
   if (priceZl < 0) fail(path, 'Cena nie może być ujemna.');
   const features = str(fd, 'features').split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 20);
-  getDb()
-    .prepare(
-      `UPDATE plans SET name = ?, price_grosze = ?, tagline = ?, features_json = ?, complaint_credits = ?, response_credits = ?, appeal_credits = ?, ocr_credits = ?, docx_allowed = ?, pdf_allowed = ?, revisions_per_doc = ?, badge = ?, active = ? WHERE id = ?`,
-    )
-    .run(
+  const db2 = await getDb();
+  await db2.execute({
+    sql: `UPDATE plans SET name = ?, price_grosze = ?, tagline = ?, features_json = ?, complaint_credits = ?, response_credits = ?, appeal_credits = ?, ocr_credits = ?, docx_allowed = ?, pdf_allowed = ?, revisions_per_doc = ?, badge = ?, active = ? WHERE id = ?`,
+    args: [
       str(fd, 'name').slice(0, 80) || plan.name,
       Math.round(priceZl * 100),
       str(fd, 'tagline').slice(0, 300),
@@ -88,7 +89,8 @@ export async function adminUpdatePlan(fd: FormData) {
       str(fd, 'badge').slice(0, 40),
       bool(fd, 'active'),
       id,
-    );
+    ],
+  });
   revalidatePath(path);
   revalidatePath('/cennik');
   done(path, `Zapisano pakiet ${id.toUpperCase()}.`);
@@ -98,16 +100,16 @@ export async function adminUpdateCategory(fd: FormData) {
   const path = '/admin/kategorie';
   await guard(path);
   const id = int(fd, 'id');
-  const existing = getDb().prepare('SELECT id FROM categories WHERE id = ?').get(id);
+  const db3 = await getDb();
+  const existingResult = await db3.execute({ sql: 'SELECT id FROM categories WHERE id = ?', args: [id] });
+  const existing = existingResult.rows[0];
   if (!existing) fail(path, 'Nie znaleziono kategorii.');
   const daysRaw = str(fd, 'response_days');
   const days = daysRaw === '' ? null : Math.max(1, Math.min(365, parseInt(daysRaw, 10) || 0));
   const verified = bool(fd, 'response_verified') && days !== null ? 1 : 0;
-  getDb()
-    .prepare(
-      `UPDATE categories SET name = ?, description = ?, intro = ?, seo_title = ?, seo_description = ?, keywords = ?, response_days = ?, response_note = ?, response_basis = ?, response_verified = ?, sort_order = ?, active = ? WHERE id = ?`,
-    )
-    .run(
+  await db3.execute({
+    sql: `UPDATE categories SET name = ?, description = ?, intro = ?, seo_title = ?, seo_description = ?, keywords = ?, response_days = ?, response_note = ?, response_basis = ?, response_verified = ?, sort_order = ?, active = ? WHERE id = ?`,
+    args: [
       str(fd, 'name').slice(0, 120),
       str(fd, 'description').slice(0, 600),
       str(fd, 'intro').slice(0, 1500),
@@ -121,7 +123,8 @@ export async function adminUpdateCategory(fd: FormData) {
       int(fd, 'sort_order'),
       bool(fd, 'active'),
       id,
-    );
+    ],
+  });
   revalidatePath(path);
   done(path, 'Zapisano kategorię. Zmiany są widoczne na stronach kategorii i w generatorze.');
 }
@@ -136,11 +139,11 @@ export async function adminSaveFaq(fd: FormData) {
   const sortOrder = int(fd, 'sort_order');
   const published = bool(fd, 'published');
   if (question.length < 5 || answer.length < 10) fail(path, 'Pytanie i odpowiedź muszą być dłuższe.');
-  const db = getDb();
+  const db4 = await getDb();
   if (id > 0) {
-    db.prepare('UPDATE faqs SET question = ?, answer = ?, category = ?, sort_order = ?, published = ? WHERE id = ?').run(question, answer, category, sortOrder, published, id);
+    await db4.execute({ sql: 'UPDATE faqs SET question = ?, answer = ?, category = ?, sort_order = ?, published = ? WHERE id = ?', args: [question, answer, category, sortOrder, published, id] });
   } else {
-    db.prepare('INSERT INTO faqs (question, answer, category, sort_order, published) VALUES (?, ?, ?, ?, ?)').run(question, answer, category, sortOrder, published);
+    await db4.execute({ sql: 'INSERT INTO faqs (question, answer, category, sort_order, published) VALUES (?, ?, ?, ?, ?)', args: [question, answer, category, sortOrder, published] });
   }
   revalidatePath(path);
   revalidatePath('/faq');
@@ -150,7 +153,8 @@ export async function adminSaveFaq(fd: FormData) {
 export async function adminDeleteFaq(fd: FormData) {
   const path = '/admin/tresci';
   await guard(path);
-  getDb().prepare('DELETE FROM faqs WHERE id = ?').run(int(fd, 'id'));
+  const db5 = await getDb();
+  await db5.execute({ sql: 'DELETE FROM faqs WHERE id = ?', args: [int(fd, 'id')] });
   revalidatePath(path);
   revalidatePath('/faq');
   done(path, 'Usunięto pytanie FAQ.');
@@ -166,11 +170,11 @@ export async function adminSaveTestimonial(fd: FormData) {
   const rating = Math.max(1, Math.min(5, int(fd, 'rating', 5)));
   const approved = bool(fd, 'approved');
   if (author.length < 2 || content.length < 20) fail(path, 'Podaj autora i treść opinii (min. 20 znaków).');
-  const db = getDb();
+  const db6 = await getDb();
   if (id) {
-    db.prepare('UPDATE testimonials SET author = ?, city = ?, content = ?, rating = ?, approved = ? WHERE id = ?').run(author, city, content, rating, approved, id);
+    await db6.execute({ sql: 'UPDATE testimonials SET author = ?, city = ?, content = ?, rating = ?, approved = ? WHERE id = ?', args: [author, city, content, rating, approved, id] });
   } else {
-    db.prepare('INSERT INTO testimonials (id, author, city, content, rating, approved, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(crypto.randomUUID(), author, city, content, rating, approved, nowIso());
+    await db6.execute({ sql: 'INSERT INTO testimonials (id, author, city, content, rating, approved, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', args: [crypto.randomUUID(), author, city, content, rating, approved, nowIso()] });
   }
   revalidatePath(path);
   revalidatePath('/');
@@ -180,7 +184,8 @@ export async function adminSaveTestimonial(fd: FormData) {
 export async function adminDeleteTestimonial(fd: FormData) {
   const path = '/admin/opinie';
   await guard(path);
-  getDb().prepare('DELETE FROM testimonials WHERE id = ?').run(str(fd, 'id'));
+  const db7 = await getDb();
+  await db7.execute({ sql: 'DELETE FROM testimonials WHERE id = ?', args: [str(fd, 'id')] });
   revalidatePath(path);
   revalidatePath('/');
   done(path, 'Usunięto opinię.');
@@ -192,7 +197,8 @@ export async function adminUpdateTicket(fd: FormData) {
   const id = str(fd, 'id');
   const status = ['new', 'in_progress', 'closed'].includes(str(fd, 'status')) ? str(fd, 'status') : 'new';
   const adminNote = str(fd, 'admin_note').slice(0, 2000);
-  getDb().prepare('UPDATE tickets SET status = ?, admin_note = ? WHERE id = ?').run(status, adminNote || null, id);
+  const db8 = await getDb();
+  await db8.execute({ sql: 'UPDATE tickets SET status = ?, admin_note = ? WHERE id = ?', args: [status, adminNote || null, id] });
   revalidatePath(path);
   done(path, 'Zaktualizowano zgłoszenie.');
 }
@@ -200,7 +206,8 @@ export async function adminUpdateTicket(fd: FormData) {
 export async function adminDeleteTicket(fd: FormData) {
   const path = '/admin/zgloszenia';
   await guard(path);
-  getDb().prepare('DELETE FROM tickets WHERE id = ?').run(str(fd, 'id'));
+  const db9 = await getDb();
+  await db9.execute({ sql: 'DELETE FROM tickets WHERE id = ?', args: [str(fd, 'id')] });
   revalidatePath(path);
   done(path, 'Usunięto zgłoszenie.');
 }
@@ -209,13 +216,12 @@ export async function adminSaveSettings(fd: FormData) {
   const path = '/admin/konfiguracja';
   await guard(path);
   const keys = ['company_name', 'company_address', 'company_nip', 'contact_email', 'contact_phone', 'bank_owner', 'bank_account', 'footer_note', 'ai_disclaimer', 'hero_badge', 'hero_title', 'hero_subtitle'];
-  const stmt = getDb().prepare('INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
-  const tx = getDb().transaction(() => {
-    for (const key of keys) {
-      if (fd.has(key)) stmt.run(key, str(fd, key).slice(0, 2000));
+  const db10 = await getDb();
+  for (const key of keys) {
+    if (fd.has(key)) {
+      await db10.execute({ sql: 'INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', args: [key, str(fd, key).slice(0, 2000)] });
     }
-  });
-  tx();
+  }
   revalidatePath(path);
   revalidatePath('/');
   revalidatePath('/regulamin');
@@ -227,16 +233,16 @@ export async function adminSaveSettings(fd: FormData) {
 export async function adminStartTestTransfer() {
   const path = '/admin/platnosci';
   const admin = await guard(path);
-  const plan = getPlan('premium');
+  const plan = await getPlan('premium');
   if (!plan) fail(path, 'Nie znaleziono pakietu testowego.');
   const id = crypto.randomUUID();
   const now = nowIso();
-  getDb()
-    .prepare(
-      `INSERT INTO purchases (id, user_id, plan_id, amount_grosze, currency, status, customer_email, source, note, created_at) VALUES (?, ?, ?, 100, 'pln', 'pending', ?, 'test', ?, ?)`,
-    )
-    .run(id, admin.id, plan.id, admin.email, 'TEST — przelew 1 zł (nie liczy się do przychodu).', now);
-  logEvent('checkout_started', { planId: plan.id, amount: 100, purchaseId: id, transfer: true, test: true }, admin.id);
+  const db11 = await getDb();
+  await db11.execute({
+    sql: `INSERT INTO purchases (id, user_id, plan_id, amount_grosze, currency, status, customer_email, source, note, created_at) VALUES (?, ?, ?, 100, 'pln', 'pending', ?, 'test', ?, ?)`,
+    args: [id, admin.id, plan.id, admin.email, 'TEST — przelew 1 zł (nie liczy się do przychodu).', now],
+  });
+  await logEvent('checkout_started', { planId: plan.id, amount: 100, purchaseId: id, transfer: true, test: true }, admin.id);
   revalidatePath(path);
   redirect(`/panel/platnosci/przelew/${id}`);
 }
@@ -246,18 +252,19 @@ export async function adminConfirmTransfer(fd: FormData) {
   const path = '/admin/platnosci';
   await guard(path);
   const purchaseId = str(fd, 'purchaseId');
-  const db = getDb();
-  const purchase = db.prepare('SELECT id, plan_id, status, source, note FROM purchases WHERE id = ?').get(purchaseId) as
+  const db12 = await getDb();
+  const purchaseResult12 = await db12.execute({ sql: 'SELECT id, plan_id, status, source, note FROM purchases WHERE id = ?', args: [purchaseId] });
+  const purchase = purchaseResult12.rows[0] as unknown as
     | { id: string; plan_id: string; status: string; source: string; note: string | null }
     | undefined;
   const isTransfer = purchase?.source === 'transfer';
   const isTestTransfer = purchase?.source === 'test' && (purchase?.note || '').startsWith('TEST — przelew');
   if (!purchase || (!isTransfer && !isTestTransfer)) fail(path, 'Nie znaleziono zamówienia przelewowego.');
   if (purchase.status !== 'pending') fail(path, 'To zamówienie nie oczekuje już na wpłatę.');
-  const result = fulfillPurchase({ purchaseId: purchase.id });
+  const result = await fulfillPurchase({ purchaseId: purchase.id });
   if (!result.fulfilled) fail(path, 'Nie udało się potwierdzić wpłaty.');
-  db.prepare("UPDATE purchases SET note = ? WHERE id = ?").run('Wpłata potwierdzona ręcznie przez administratora. ' + nowIso(), purchase.id);
-  logEvent('purchase_transfer_paid', { planId: purchase.plan_id, purchaseId: purchase.id }, result.purchase?.user_id ?? null);
+  await db12.execute({ sql: "UPDATE purchases SET note = ? WHERE id = ?", args: ['Wpłata potwierdzona ręcznie przez administratora. ' + nowIso(), purchase.id] });
+  await logEvent('purchase_transfer_paid', { planId: purchase.plan_id, purchaseId: purchase.id }, result.purchase?.user_id ?? null);
   revalidatePath(path);
   revalidatePath('/admin');
   done(path, 'Wpłata potwierdzona. Pakiet jest aktywny dla użytkownika.');
@@ -268,14 +275,15 @@ export async function adminCancelTransfer(fd: FormData) {
   const path = '/admin/platnosci';
   await guard(path);
   const purchaseId = str(fd, 'purchaseId');
-  const db = getDb();
-  const purchase = db.prepare('SELECT id, status, source, note FROM purchases WHERE id = ?').get(purchaseId) as
+  const db13 = await getDb();
+  const purchaseResult13 = await db13.execute({ sql: 'SELECT id, status, source, note FROM purchases WHERE id = ?', args: [purchaseId] });
+  const purchase = purchaseResult13.rows[0] as unknown as
     | { id: string; status: string; source: string; note: string | null }
     | undefined;
   const isTransfer = purchase?.source === 'transfer';
   const isTestTransfer = purchase?.source === 'test' && (purchase?.note || '').startsWith('TEST — przelew');
   if (!purchase || (!isTransfer && !isTestTransfer) || purchase.status !== 'pending') fail(path, 'Nie można anulować tego zamówienia.');
-  db.prepare("UPDATE purchases SET status = 'cancelled', note = 'Zamówienie przelewowe anulowane przez administratora.' WHERE id = ?").run(purchase.id);
+  await db13.execute({ sql: "UPDATE purchases SET status = 'cancelled', note = 'Zamówienie przelewowe anulowane przez administratora.' WHERE id = ?", args: [purchase.id] });
   revalidatePath(path);
   done(path, 'Zamówienie przelewowe anulowane.');
 }

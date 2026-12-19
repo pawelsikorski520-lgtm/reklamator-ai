@@ -14,16 +14,14 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   if (!admin) redirect('/logowanie?next=/admin');
   if (admin.role !== 'admin') redirect('/panel');
   const q = (sp.q || '').trim().toLowerCase();
-  const plans = getPlans(true).filter((p) => p.id !== 'free');
-  const rows = getDb()
-    .prepare(
-      `SELECT u.id, u.name, u.email, u.role, u.created_at,
+  const plans = (await getPlans(true)).filter((p) => p.id !== 'free');
+  const db = await getDb();
+  const rowsResult = await db.execute(`SELECT u.id, u.name, u.email, u.role, u.created_at,
         (SELECT COUNT(*) FROM documents d WHERE d.user_id = u.id) AS docs,
         (SELECT COALESCE(SUM(e.complaint_credits + e.response_credits + e.appeal_credits + e.ocr_credits), 0) FROM entitlements e WHERE e.user_id = u.id) AS credits,
         (SELECT COALESCE(SUM(p.amount_grosze), 0) FROM purchases p WHERE p.user_id = u.id AND p.source IN ('stripe','transfer') AND p.status = 'paid') AS spent
-       FROM users u ORDER BY u.created_at DESC LIMIT 400`,
-    )
-    .all() as { id: string; name: string; email: string; role: string; created_at: string; docs: number; credits: number; spent: number }[];
+       FROM users u ORDER BY u.created_at DESC LIMIT 400`);
+  const rows = rowsResult.rows as unknown as { id: string; name: string; email: string; role: string; created_at: string; docs: number; credits: number; spent: number }[];
   const filtered = q ? rows.filter((r) => `${r.name} ${r.email}`.toLowerCase().includes(q)) : rows;
 
   return (

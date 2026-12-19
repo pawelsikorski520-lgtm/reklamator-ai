@@ -13,8 +13,7 @@ export async function PATCH(req: Request) {
   const parsed = profileSchema.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(zodMessage(parsed.error));
   const d = parsed.data;
-  getDb()
-    .prepare('UPDATE users SET name = ?, address = ?, city = ?, postal_code = ?, updated_at = ? WHERE id = ?')
-    .run(d.name, d.address, d.city, d.postalCode, nowIso(), user.id);
+  const db = await getDb();
+  await db.execute({ sql: 'UPDATE users SET name = ?, address = ?, city = ?, postal_code = ?, updated_at = ? WHERE id = ?', args: [d.name, d.address, d.city, d.postalCode, nowIso(), user.id] });
   return NextResponse.json({ ok: true, message: 'Dane profilu zostały zapisane.' });
 }

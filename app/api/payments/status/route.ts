@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   if (!user) return jsonError('Zaloguj się, aby sprawdzić status płatności.', 401);
   const sessionId = new URL(req.url).searchParams.get('session_id') || '';
   if (!sessionId || sessionId.length > 200) return jsonError('Brak identyfikatora sesji płatności.');
-  const purchase = getPurchaseBySession(sessionId);
+  const purchase = await getPurchaseBySession(sessionId);
   if (!purchase || purchase.user_id !== user.id) return jsonError('Nie znaleziono płatności.', 404);
 
   // Jeżeli webhook jeszcze nie dotarł, potwierdzamy płatność bezpośrednio u operatora (Stripe).
@@ -23,8 +23,8 @@ export async function GET(req: Request) {
         const metaPurchaseId = session.metadata?.purchaseId || session.client_reference_id;
         if (session.payment_status === 'paid' && metaPurchaseId === purchase.id) {
           const paymentIntentId = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id ?? null;
-          const result = fulfillPurchase({ purchaseId: purchase.id, stripeSessionId: session.id, paymentIntentId });
-          if (result.fulfilled) logEvent('purchase_paid', { planId: purchase.plan_id, amount: purchase.amount_grosze, purchaseId: purchase.id, via: 'status_sync' }, user.id);
+          const result = await fulfillPurchase({ purchaseId: purchase.id, stripeSessionId: session.id, paymentIntentId });
+          if (result.fulfilled) await logEvent('purchase_paid', { planId: purchase.plan_id, amount: purchase.amount_grosze, purchaseId: purchase.id, via: 'status_sync' }, user.id);
         }
       } catch (error) {
         console.error('Stripe status sync error:', error instanceof Error ? error.message : 'unknown');
@@ -32,8 +32,8 @@ export async function GET(req: Request) {
     }
   }
 
-  const fresh = getPurchaseBySession(sessionId);
-  const plan = fresh ? getPlan(fresh.plan_id) : null;
+  const fresh = await getPurchaseBySession(sessionId);
+  const plan = fresh ? await getPlan(fresh.plan_id) : null;
   return NextResponse.json({
     ok: true,
     status: fresh?.status ?? 'pending',

@@ -16,7 +16,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const user = await getCurrentUser();
   if (!user) return jsonError('Zaloguj się, aby zobaczyć dokument.', 401);
   const { id } = await ctx.params;
-  const bundle = getDocumentBundle(id, user.id);
+  const bundle = await getDocumentBundle(id, user.id);
   if (!bundle) return jsonError('Nie znaleziono dokumentu.', 404);
   return NextResponse.json({
     ok: true,
@@ -48,13 +48,14 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const user = await getCurrentUser();
   if (!user) return jsonError('Zaloguj się, aby edytować dokument.', 401);
   const { id } = await ctx.params;
-  const doc = getDocument(id);
+  const doc = await getDocument(id);
   if (!doc || doc.user_id !== user.id) return jsonError('Nie znaleziono dokumentu.', 404);
   const parsed = patchSchema.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(zodMessage(parsed.error));
   const now = nowIso();
-  getDb().prepare('UPDATE documents SET content_enc = ?, updated_at = ? WHERE id = ? AND user_id = ?').run(encryptText(parsed.data.contentText), now, id, user.id);
-  logEvent('document_edited', { type: doc.document_type }, user.id);
+  const db = await getDb();
+  await db.execute({ sql: 'UPDATE documents SET content_enc = ?, updated_at = ? WHERE id = ? AND user_id = ?', args: [encryptText(parsed.data.contentText), now, id, user.id] });
+  await logEvent('document_edited', { type: doc.document_type }, user.id);
   return NextResponse.json({ ok: true, contentText: parsed.data.contentText, updatedAt: now, message: 'Zmiany zostały zapisane.' });
 }
 
@@ -63,14 +64,13 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const user = await getCurrentUser();
   if (!user) return jsonError('Zaloguj się, aby usunąć dokument.', 401);
   const { id } = await ctx.params;
-  const doc = getDocument(id);
+  const doc = await getDocument(id);
   if (!doc || doc.user_id !== user.id) return jsonError('Nie znaleziono dokumentu.', 404);
-  const db = getDb();
-  const tx = db.transaction(() => {
-    db.prepare('DELETE FROM uploads WHERE document_id = ? AND user_id = ?').run(id, user.id);
-    db.prepare('DELETE FROM documents WHERE id = ? AND user_id = ?').run(id, user.id);
-  });
-  tx();
-  logEvent('document_deleted', { type: doc.document_type }, user.id);
+  const db = await getDb();
+  await db.batch([
+    { sql: 'DELETE FROM uploads WHERE document_id = ? AND user_id = ?', args: [id, user.id] },
+    { sql: 'DELETE FROM documents WHERE id = ? AND user_id = ?', args: [id, user.id] },
+  ], 'write');
+  await logEvent('document_deleted', { type: doc.document_type }, user.id);
   return NextResponse.json({ ok: true, message: 'Dokument i przypisane do niego pliki zostały usunięte.' });
 }

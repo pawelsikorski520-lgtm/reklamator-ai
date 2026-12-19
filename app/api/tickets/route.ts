@@ -16,12 +16,11 @@ export async function POST(req: Request) {
   if (!parsed.success) return jsonError(zodMessage(parsed.error));
   const d = parsed.data;
   const user = await getCurrentUser();
-  getDb()
-    .prepare(
-      `INSERT INTO tickets (id, user_id, name, email, type, subject, message_enc, page_url, severity, status, created_at)
+  const db = await getDb();
+  await db.execute({
+    sql: `INSERT INTO tickets (id, user_id, name, email, type, subject, message_enc, page_url, severity, status, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`,
-    )
-    .run(
+    args: [
       randomUUID(),
       user?.id ?? null,
       d.name,
@@ -32,8 +31,9 @@ export async function POST(req: Request) {
       d.type === 'bug' ? d.pageUrl || null : null,
       d.type === 'bug' ? d.severity || 'normal' : null,
       nowIso(),
-    );
-  logEvent('ticket_created', { type: d.type }, user?.id);
+    ],
+  });
+  await logEvent('ticket_created', { type: d.type }, user?.id);
   return NextResponse.json({
     ok: true,
     message: 'Wiadomość została zapisana i trafi do administratora. Odpowiedź wyślemy na podany adres e-mail.',

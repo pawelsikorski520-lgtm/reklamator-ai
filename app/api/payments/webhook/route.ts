@@ -29,9 +29,9 @@ export async function POST(req: Request) {
       const purchaseId = session.metadata?.purchaseId || session.client_reference_id;
       if (purchaseId && session.payment_status === 'paid') {
         const paymentIntentId = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id ?? null;
-        const result = fulfillPurchase({ purchaseId, stripeSessionId: session.id, paymentIntentId });
+        const result = await fulfillPurchase({ purchaseId, stripeSessionId: session.id, paymentIntentId });
         if (result.fulfilled && result.purchase) {
-          logEvent('purchase_paid', {
+          await logEvent('purchase_paid', {
             planId: result.purchase.plan_id,
             amount: result.purchase.amount_grosze,
             purchaseId: result.purchase.id,
@@ -43,9 +43,8 @@ export async function POST(req: Request) {
       const session = event.data.object as Stripe.Checkout.Session;
       const purchaseId = session.metadata?.purchaseId || session.client_reference_id;
       if (purchaseId) {
-        getDb()
-          .prepare("UPDATE purchases SET status = CASE WHEN status = 'pending' THEN ? ELSE status END, note = ? WHERE id = ?")
-          .run(event.type === 'checkout.session.expired' ? 'cancelled' : 'failed', event.type, purchaseId);
+        const db = await getDb();
+        await db.execute({ sql: "UPDATE purchases SET status = CASE WHEN status = 'pending' THEN ? ELSE status END, note = ? WHERE id = ?", args: [event.type === 'checkout.session.expired' ? 'cancelled' : 'failed', event.type, purchaseId] });
       }
     }
     return NextResponse.json({ ok: true, received: true });

@@ -16,10 +16,10 @@ export default async function TestPaymentPage({ params }: { params: Promise<{ id
   if (!user) redirect('/logowanie?next=/panel/platnosci');
   const { id } = await params;
 
-  const purchase = getDb()
-    .prepare('SELECT id, user_id, plan_id, amount_grosze, status, source FROM purchases WHERE id = ?')
-    .get(id) as { id: string; user_id: string | null; plan_id: string; amount_grosze: number; status: string; source: string } | undefined;
-  const plan = getPlan(purchase?.plan_id || '');
+  const db = await getDb();
+  const purchaseResult = await db.execute({ sql: 'SELECT id, user_id, plan_id, amount_grosze, status, source FROM purchases WHERE id = ?', args: [id] });
+  const purchase = purchaseResult.rows[0] as unknown as { id: string; user_id: string | null; plan_id: string; amount_grosze: number; status: string; source: string } | undefined;
+  const plan = await getPlan(purchase?.plan_id || '');
 
   const invalid = !purchase || purchase.user_id !== user.id || purchase.source !== 'test' || !plan;
   const finished = purchase?.status !== 'pending';

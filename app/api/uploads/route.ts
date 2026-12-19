@@ -8,7 +8,7 @@ import { extractDocumentFromImage, type ExtractedDocument } from '@/lib/generato
 import { UPLOAD_KINDS } from '@/lib/constants';
 
 export const runtime = 'nodejs';
-export const maxDuration = 90;
+export const maxDuration = 60;
 
 const MAX_BYTES = 6 * 1024 * 1024;
 const ALLOWED_MIME: Record<string, string> = {
@@ -28,9 +28,9 @@ function looksLikeImage(buffer: Buffer, mime: string): boolean {
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return jsonError('Zaloguj się, aby zobaczyć pliki.', 401);
-  const rows = getDb()
-    .prepare('SELECT id, document_id, kind, original_name, mime_type, size, extracted_enc, created_at FROM uploads WHERE user_id = ? ORDER BY created_at DESC LIMIT 100')
-    .all(user.id) as Pick<UploadRow, 'id' | 'document_id' | 'kind' | 'original_name' | 'mime_type' | 'size' | 'extracted_enc' | 'created_at'>[];
+  const db = await getDb();
+  const uploadResult = await db.execute({ sql: 'SELECT id, document_id, kind, original_name, mime_type, size, extracted_enc, created_at FROM uploads WHERE user_id = ? ORDER BY created_at DESC LIMIT 100', args: [user.id] });
+  const rows = uploadResult.rows as unknown as Pick<UploadRow, 'id' | 'document_id' | 'kind' | 'original_name' | 'mime_type' | 'size' | 'extracted_enc' | 'created_at'>[];
   return NextResponse.json({
     ok: true,
     uploads: rows.map((r) => ({
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   const limit = rateLimit(`upload:${user.id}`, 12, 10 * 60 * 1000);
   if (!limit.ok) return jsonError('Zbyt wiele zdjęć w krótkim czasie. Odczekaj chwilę.', 429);
 
-  const credits = getCreditSummary(user.id);
+  const credits = await getCreditSummary(user.id);
   if (credits.ocr <= 0) {
     return jsonError('Analiza zdjęć paragonów, umów i gwarancji jest dostępna w pakiecie PRO. Możesz kupić pakiet w cenniku.', 402, {
       code: 'UPGRADE_REQUIRED',
@@ -84,28 +84,26 @@ export async function POST(req: Request) {
     return jsonError(extracted.error, extracted.notConfigured ? 503 : 502, extracted.notConfigured ? { code: 'AI_NOT_CONFIGURED' } : {});
   }
 
-  const db = getDb();
+  const db2 = await getDb();
   const id = randomUUID();
   const now = nowIso();
   let consumed = false;
-  const tx = db.transaction(() => {
-    const ent = db
-      .prepare('SELECT id, ocr_credits FROM entitlements WHERE user_id = ? AND ocr_credits > 0 ORDER BY created_at ASC LIMIT 1')
-      .get(user.id) as { id: string; ocr_credits: number } | undefined;
-    if (!ent) return;
-    db.prepare('UPDATE entitlements SET ocr_credits = ocr_credits - 1 WHERE id = ?').run(ent.id);
-    db.prepare(
-      `INSERT INTO uploads (id, user_id, document_id, kind, original_name, mime_type, size, data_enc, extracted_enc, created_at)
+  const entResult = await db2.execute({ sql: 'SELECT id, ocr_credits FROM entitlements WHERE user_id = ? AND ocr_credits > 0 ORDER BY created_at ASC LIMIT 1', args: [user.id] });
+  const ent = entResult.rows[0] as unknown as { id: string; ocr_credits: number } | undefined;
+  if (ent) {
+    await db2.execute({ sql: 'UPDATE entitlements SET ocr_credits = ocr_credits - 1 WHERE id = ?', args: [ent.id] });
+    await db2.execute({
+      sql: `INSERT INTO uploads (id, user_id, document_id, kind, original_name, mime_type, size, data_enc, extracted_enc, created_at)
        VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(id, user.id, kindRaw, file.name.slice(0, 180) || 'zdjecie', mime, buffer.length, dataUrl, encryptJson(extracted.data), now);
+      args: [id, user.id, kindRaw, file.name.slice(0, 180) || 'zdjecie', mime, buffer.length, dataUrl, encryptJson(extracted.data), now],
+    });
     consumed = true;
-  });
-  tx();
+  }
   if (!consumed) {
     return jsonError('Brak dostępnych analiz dokumentów w Twoim pakiecie. Kup pakiet PRO, aby kontynuować.', 402, { code: 'UPGRADE_REQUIRED' });
   }
-  logEvent('ocr_completed', { kind: kindRaw, model: extracted.model }, user.id);
-  const after = getCreditSummary(user.id);
+  await logEvent('ocr_completed', { kind: kindRaw, model: extracted.model }, user.id);
+  const after = await getCreditSummary(user.id);
   return NextResponse.json({
     ok: true,
     upload: {

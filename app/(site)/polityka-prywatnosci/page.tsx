@@ -81,8 +81,8 @@ Stosujemy niezbędne pliki cookies: sesję logowania (cookie HttpOnly) oraz pami
 
 Politykę możemy aktualizować, informując o istotnych zmianach w Serwisie lub e-mailem. Data ostatniej aktualizacji znajduje się na górze strony.`;
 
-export default function PrivacyPage() {
-  const s = getSettings();
+export default async function PrivacyPage() {
+  const s = await getSettings();
   return (
     <>
       <section className="page-hero" style={{ paddingBottom: 44 }}>

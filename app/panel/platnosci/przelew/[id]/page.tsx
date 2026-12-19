@@ -15,10 +15,10 @@ export default async function BankTransferPage({ params }: { params: Promise<{ i
   if (!user) redirect('/logowanie?next=/panel/platnosci');
   const { id } = await params;
 
-  const purchase = getDb()
-    .prepare('SELECT id, user_id, plan_id, amount_grosze, status, source, note FROM purchases WHERE id = ?')
-    .get(id) as { id: string; user_id: string | null; plan_id: string; amount_grosze: number; status: string; source: string; note: string | null } | undefined;
-  const plan = getPlan(purchase?.plan_id || '');
+  const db = await getDb();
+  const purchaseResult = await db.execute({ sql: 'SELECT id, user_id, plan_id, amount_grosze, status, source, note FROM purchases WHERE id = ?', args: [id] });
+  const purchase = purchaseResult.rows[0] as unknown as { id: string; user_id: string | null; plan_id: string; amount_grosze: number; status: string; source: string; note: string | null } | undefined;
+  const plan = await getPlan(purchase?.plan_id || '');
   const isTransfer = purchase?.source === 'transfer';
   const isTestTransfer = purchase?.source === 'test' && (purchase?.note || '').startsWith('TEST — przelew');
   const invalid = !purchase || purchase.user_id !== user.id || (!isTransfer && !isTestTransfer) || !plan;
@@ -38,7 +38,7 @@ export default async function BankTransferPage({ params }: { params: Promise<{ i
     );
   }
 
-  const s = getSettings();
+  const s = await getSettings();
   const owner = s.bank_owner.trim() || s.company_name.trim() || 'Reklamator AI';
   const account = s.bank_account.trim();
   const title = `REKLAMATOR ${purchase!.id.slice(0, 8).toUpperCase()}`;

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default async function ContactPage() {
   const user = await getCurrentUser();
-  const settings = getSettings();
+  const settings = await getSettings();
   return (
     <>
       <section className="page-hero">

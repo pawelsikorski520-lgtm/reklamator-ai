@@ -19,14 +19,14 @@ export async function POST(req: Request) {
   if (!limit.ok) return jsonError('Zbyt wiele prób. Spróbuj ponownie później.', 429);
   const parsed = forgotSchema.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(zodMessage(parsed.error));
-  const reset = createPasswordReset(parsed.data.email);
+  const reset = await createPasswordReset(parsed.data.email);
   if (reset) {
     const appUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
     const resetUrl = `${appUrl}/reset-hasla?token=${encodeURIComponent(reset.token)}`;
     const mail = passwordResetEmail(resetUrl);
     const sent = await sendEmail({ to: reset.user.email, ...mail });
     if (!sent.ok) console.error('Nie udało się wysłać e-maila resetującego hasło.');
-    logEvent('password_reset_requested', {}, reset.user.id);
+    await logEvent('password_reset_requested', {}, reset.user.id);
   }
   return NextResponse.json({
     ok: true,

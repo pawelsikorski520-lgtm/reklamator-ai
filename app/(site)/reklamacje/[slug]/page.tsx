@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const category = getCategory(slug);
+  const category = await getCategory(slug);
   if (!category || !category.active) return { title: 'Kategoria nie znaleziona' };
   return {
     title: category.seo_title || `${category.name} – wzór i generator pisma`,
@@ -24,10 +24,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function CategoryLandingPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const category = getCategory(slug);
+  const category = await getCategory(slug);
   if (!category || !category.active) notFound();
   const bases = legalEntries(getRelatedBases(category.slug));
-  const others = getCategories(true).filter((c) => c.slug !== category.slug).slice(0, 6);
+  const others = (await getCategories(true)).filter((c) => c.slug !== category.slug).slice(0, 6);
   const guides = GUIDES.slice(0, 3);
   const faqJsonLd = {
     '@context': 'https://schema.org',

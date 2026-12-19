@@ -9,7 +9,7 @@ import { getDocumentBundle, takeCredit } from '@/lib/documents';
 import { analyzeSellerReply } from '@/lib/generator';
 
 export const runtime = 'nodejs';
-export const maxDuration = 90;
+export const maxDuration = 60;
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   if (!isSameOrigin(req)) return jsonError('Nieprawidłowe źródło żądania.', 403);
@@ -18,11 +18,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const limit = rateLimit(`response:${user.id}`, 12, 10 * 60 * 1000);
   if (!limit.ok) return jsonError('Zbyt wiele analiz w krótkim czasie. Odczekaj chwilę.', 429);
   const { id } = await ctx.params;
-  const bundle = getDocumentBundle(id, user.id);
+  const bundle = await getDocumentBundle(id, user.id);
   if (!bundle) return jsonError('Nie znaleziono dokumentu.', 404);
   if (!bundle.category) return jsonError('Nie znaleziono kategorii powiązanej z dokumentem.', 409);
 
-  const credits = getCreditSummary(user.id);
+  const credits = await getCreditSummary(user.id);
   if (credits.response <= 0) {
     return jsonError('Analiza odpowiedzi sprzedawcy jest dostępna w pakiecie PREMIUM i PRO. Wybierz pakiet, aby kontynuować.', 402, {
       code: 'UPGRADE_REQUIRED',
@@ -45,24 +45,23 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return jsonError(result.error, result.notConfigured ? 503 : 502, result.notConfigured ? { code: 'AI_NOT_CONFIGURED' } : {});
   }
 
-  const db = getDb();
+  const db = await getDb();
   let saved = false;
   const replyTextForDb = parsed.data.replyText || '[Odpowiedź sprzedawcy przekazana w formie zdjęcia]';
-  const tx = db.transaction(() => {
-    const ent = takeCredit(db, user.id, 'response');
-    if (!ent) return;
-    db.prepare(
-      `INSERT INTO response_analyses (id, user_id, document_id, reply_text_enc, analysis_enc, ai_mode, created_at) VALUES (?, ?, ?, ?, ?, 'ai', ?)`,
-    ).run(randomUUID(), user.id, id, encryptText(replyTextForDb), encryptJson(result.analysis), nowIso());
+  const ent = await takeCredit(user.id, 'response');
+  if (ent) {
+    await db.execute({
+      sql: `INSERT INTO response_analyses (id, user_id, document_id, reply_text_enc, analysis_enc, ai_mode, created_at) VALUES (?, ?, ?, ?, ?, 'ai', ?)`,
+      args: [randomUUID(), user.id, id, encryptText(replyTextForDb), encryptJson(result.analysis), nowIso()],
+    });
     if (['draft', 'submitted'].includes(bundle.doc.status)) {
-      db.prepare("UPDATE documents SET status = 'answered', updated_at = ? WHERE id = ? AND user_id = ?").run(nowIso(), id, user.id);
+      await db.execute({ sql: "UPDATE documents SET status = 'answered', updated_at = ? WHERE id = ? AND user_id = ?", args: [nowIso(), id, user.id] });
     }
     saved = true;
-  });
-  tx();
+  }
   if (!saved) return jsonError('Brak dostępnej analizy odpowiedzi w Twoim pakiecie.', 402, { code: 'UPGRADE_REQUIRED' });
-  const after = getCreditSummary(user.id);
-  logEvent('response_analyzed', { appealPossible: result.analysis.appealPossible }, user.id);
+  const after = await getCreditSummary(user.id);
+  await logEvent('response_analyzed', { appealPossible: result.analysis.appealPossible }, user.id);
   return NextResponse.json({
     ok: true,
     analysis: result.analysis,

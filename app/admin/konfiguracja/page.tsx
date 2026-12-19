@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminSettingsPage({ searchParams }: { searchParams: Promise<{ msg?: string; blad?: string }> }) {
   const sp = await searchParams;
-  const s = getSettings();
+  const s = await getSettings();
   const c = getConfigStatus();
 
   const envRows: { label: string; key: string; ok: boolean; note: string }[] = [

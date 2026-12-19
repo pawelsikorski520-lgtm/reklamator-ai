@@ -30,9 +30,9 @@ const QUICK_ACTIONS = [
 
 export default async function HomePage() {
   const [plans, categories, settings, user] = await Promise.all([
-    Promise.resolve(getPlans(true)),
-    Promise.resolve(getCategories(true)),
-    Promise.resolve(getSettings()),
+    getPlans(true),
+    getCategories(true),
+    getSettings(),
     getCurrentUser(),
   ]);
   const stripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY);

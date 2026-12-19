@@ -14,9 +14,9 @@ export async function POST(req: Request) {
   if (!limit.ok) return jsonError('Zbyt wiele prób logowania. Odczekaj chwilę i spróbuj ponownie.', 429);
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) return jsonError(zodMessage(parsed.error));
-  const user = authenticateUser(parsed.data.email, parsed.data.password);
+  const user = await authenticateUser(parsed.data.email, parsed.data.password);
   if (!user) return jsonError('Nieprawidłowy e-mail lub hasło.', 401);
   await createSession(user.id);
-  logEvent('login', { role: user.role }, user.id);
+  await logEvent('login', { role: user.role }, user.id);
   return NextResponse.json({ ok: true, redirect: user.role === 'admin' ? '/admin' : '/panel', role: user.role });
 }

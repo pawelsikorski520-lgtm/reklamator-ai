@@ -16,12 +16,12 @@ export async function POST(req: Request) {
   }
   const parsed = deleteAccountSchema.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(zodMessage(parsed.error));
-  const user = getUserById(current.id);
+  const user = await getUserById(current.id);
   if (!user || !verifyPassword(parsed.data.password, user.password_hash)) {
     return jsonError('Hasło jest nieprawidłowe. Konto nie zostało usunięte.', 400);
   }
-  deleteUserAccount(user.id);
-  logEvent('account_deleted');
+  await deleteUserAccount(user.id);
+  await logEvent('account_deleted');
   await destroySession();
   return NextResponse.json({ ok: true, message: 'Konto i powiązane dane zostały usunięte.' });
 }

@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminContentPage({ searchParams }: { searchParams: Promise<{ msg?: string; blad?: string }> }) {
   const sp = await searchParams;
-  const faqs = getFaqs(false);
+  const faqs = await getFaqs(false);
   return (
     <>
       <div className="page-head">

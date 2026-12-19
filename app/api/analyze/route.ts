@@ -14,10 +14,10 @@ export async function POST(req: Request) {
   if (!limit.ok) return jsonError('Zbyt wiele analiz w krótkim czasie. Odczekaj chwilę.', 429, { retryAfter: limit.retryAfter });
   const parsed = complaintBaseSchema.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(zodMessage(parsed.error));
-  const category = getCategory(parsed.data.categorySlug);
+  const category = await getCategory(parsed.data.categorySlug);
   if (!category || !category.active) return jsonError('Wybrana kategoria sprawy jest niedostępna.', 404);
   const user = await getCurrentUser();
   const analysis = await analyzeSituation(parsed.data, category);
-  logEvent('analysis_completed', { category: category.slug, mode: analysis.mode }, user?.id);
+  await logEvent('analysis_completed', { category: category.slug, mode: analysis.mode }, user?.id);
   return NextResponse.json({ ok: true, analysis });
 }

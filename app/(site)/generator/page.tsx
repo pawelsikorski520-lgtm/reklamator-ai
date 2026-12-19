@@ -19,9 +19,9 @@ const ZERO: CreditSummary = { complaint: 0, response: 0, appeal: 0, ocr: 0, docx
 
 export default async function GeneratorPage({ searchParams }: { searchParams: Promise<{ kategoria?: string }> }) {
   const { kategoria } = await searchParams;
-  const categories = getCategories(true);
+  const categories = await getCategories(true);
   const user = await getCurrentUser();
-  const credits = user ? getCreditSummary(user.id) : ZERO;
+  const credits = user ? await getCreditSummary(user.id) : ZERO;
   const aiConfigured = Boolean(process.env.OPENAI_API_KEY);
 
   return (

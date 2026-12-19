@@ -12,8 +12,8 @@ export async function POST(req: Request) {
   if (!limit.ok) return jsonError('Zbyt wiele prób. Spróbuj ponownie później.', 429);
   const parsed = resetSchema.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(zodMessage(parsed.error));
-  const result = resetPasswordWithToken(parsed.data.token, parsed.data.password);
+  const result = await resetPasswordWithToken(parsed.data.token, parsed.data.password);
   if (!result.ok) return jsonError(result.error, 400);
-  logEvent('password_reset_completed');
+  await logEvent('password_reset_completed');
   return NextResponse.json({ ok: true });
 }

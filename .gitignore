@@ -12,3 +12,4 @@ tsconfig.tsbuildinfo
 /freebuff-sites-build/
 /.open-next/
 /.wrangler/
+.vercel

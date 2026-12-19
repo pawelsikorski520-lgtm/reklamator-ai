@@ -30,12 +30,12 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   const user = await getCurrentUser();
   if (!user) redirect('/logowanie?next=/panel/platnosci');
   const { session_id, platnosc } = await searchParams;
-  const credits = getCreditSummary(user.id);
-  const plans = getPlans(true);
+  const credits = await getCreditSummary(user.id);
+  const plans = await getPlans(true);
   const planNames = new Map(plans.map((p) => [p.id, p.name]));
-  const purchases = getDb()
-    .prepare('SELECT id, plan_id, amount_grosze, status, source, created_at, paid_at FROM purchases WHERE user_id = ? ORDER BY created_at DESC LIMIT 40')
-    .all(user.id) as { id: string; plan_id: string; amount_grosze: number; status: string; source: string; created_at: string; paid_at: string | null }[];
+  const db = await getDb();
+  const purchasesResult = await db.execute({ sql: 'SELECT id, plan_id, amount_grosze, status, source, created_at, paid_at FROM purchases WHERE user_id = ? ORDER BY created_at DESC LIMIT 40', args: [user.id] });
+  const purchases = purchasesResult.rows as unknown as { id: string; plan_id: string; amount_grosze: number; status: string; source: string; created_at: string; paid_at: string | null }[];
   const stripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
 
   return (

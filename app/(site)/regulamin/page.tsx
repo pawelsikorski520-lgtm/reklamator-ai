@@ -66,8 +66,8 @@ Operatorem danych osobowych jest Operator. Zasady przetwarzania, zabezpieczenia 
 
 Operator może zmienić regulamin z ważnych przyczyn, informując Użytkowników zarejestrowanych z co najmniej 7-dniowym wyprzedzeniem. Zmiany nie mają zastosowania do umów już wykonanych. Pytania i zgłoszenia można kierować przez formularz kontaktowy.`;
 
-export default function TermsPage() {
-  const s = getSettings();
+export default async function TermsPage() {
+  const s = await getSettings();
   return (
     <>
       <section className="page-hero" style={{ paddingBottom: 44 }}>

@@ -35,11 +35,13 @@ export function sanitizeUser(user: UserRow): SafeUser {
 export async function createSession(userId: string): Promise<void> {
   const token = randomToken(32);
   const expires = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-  getDb()
-    .prepare('INSERT INTO sessions (id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)')
-    .run(hashToken(token), userId, expires.toISOString(), nowIso());
+  const db = await getDb();
+  await db.execute({
+    sql: 'INSERT INTO sessions (id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)',
+    args: [hashToken(token), userId, expires.toISOString(), nowIso()],
+  });
   // Czyszczenie wygasłych sesji przy okazji logowania.
-  getDb().prepare('DELETE FROM sessions WHERE expires_at < ?').run(nowIso());
+  await db.execute({ sql: 'DELETE FROM sessions WHERE expires_at < ?', args: [nowIso()] });
   const store = await cookies();
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -54,7 +56,8 @@ export async function destroySession(): Promise<void> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (token) {
-    getDb().prepare('DELETE FROM sessions WHERE id = ?').run(hashToken(token));
+    const db = await getDb();
+    await db.execute({ sql: 'DELETE FROM sessions WHERE id = ?', args: [hashToken(token)] });
   }
   store.set(SESSION_COOKIE, '', {
     httpOnly: true,
@@ -69,11 +72,12 @@ export const getCurrentUser = cache(async (): Promise<SafeUser | null> => {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const row = getDb()
-    .prepare(
-      `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at > ?`,
-    )
-    .get(hashToken(token), nowIso()) as UserRow | undefined;
+  const db = await getDb();
+  const result = await db.execute({
+    sql: `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? AND s.expires_at > ?`,
+    args: [hashToken(token), nowIso()],
+  });
+  const row = result.rows[0] as unknown as UserRow | undefined;
   return row ? sanitizeUser(row) : null;
 });
 
@@ -90,26 +94,27 @@ export function validatePassword(password: string): string | null {
   return null;
 }
 
-export function registerUser(input: { email: string; password: string; name: string }): { ok: true; user: UserRow } | { ok: false; error: string } {
+export async function registerUser(input: { email: string; password: string; name: string }): Promise<{ ok: true; user: UserRow } | { ok: false; error: string }> {
   const email = input.email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: 'Podaj poprawny adres e-mail.' };
   const passwordError = validatePassword(input.password);
   if (passwordError) return { ok: false, error: passwordError };
-  if (getUserByEmail(email)) return { ok: false, error: 'Konto z tym adresem e-mail już istnieje. Zaloguj się lub zresetuj hasło.' };
+  const existing = await getUserByEmail(email);
+  if (existing) return { ok: false, error: 'Konto z tym adresem e-mail już istnieje. Zaloguj się lub zresetuj hasło.' };
   const now = nowIso();
   const id = randomUUID();
-  getDb()
-    .prepare(
-      `INSERT INTO users (id, email, password_hash, name, role, created_at, updated_at) VALUES (?, ?, ?, ?, 'user', ?, ?)`,
-    )
-    .run(id, email, scryptPassword(input.password), input.name.trim().slice(0, 120), now, now);
-  const user = getUserById(id);
+  const db = await getDb();
+  await db.execute({
+    sql: `INSERT INTO users (id, email, password_hash, name, role, created_at, updated_at) VALUES (?, ?, ?, ?, 'user', ?, ?)`,
+    args: [id, email, scryptPassword(input.password), input.name.trim().slice(0, 120), now, now],
+  });
+  const user = await getUserById(id);
   if (!user) return { ok: false, error: 'Nie udało się utworzyć konta. Spróbuj ponownie.' };
   return { ok: true, user };
 }
 
-export function authenticateUser(email: string, password: string): UserRow | null {
-  const user = getUserByEmail(email);
+export async function authenticateUser(email: string, password: string): Promise<UserRow | null> {
+  const user = await getUserByEmail(email);
   if (!user) {
     // Stały koszt obliczeń, aby utrudnić rozpoznawanie istniejących kont.
     verifyPassword(password, 's1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
@@ -118,31 +123,34 @@ export function authenticateUser(email: string, password: string): UserRow | nul
   return verifyPassword(password, user.password_hash) ? user : null;
 }
 
-export function createPasswordReset(email: string): { token: string; user: UserRow } | null {
-  const user = getUserByEmail(email);
+export async function createPasswordReset(email: string): Promise<{ token: string; user: UserRow } | null> {
+  const user = await getUserByEmail(email);
   if (!user) return null;
   const token = randomToken(32);
-  getDb()
-    .prepare('INSERT INTO password_resets (id, user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)')
-    .run(randomUUID(), user.id, hashToken(token), new Date(Date.now() + 60 * 60 * 1000).toISOString(), nowIso());
+  const db = await getDb();
+  await db.execute({
+    sql: 'INSERT INTO password_resets (id, user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
+    args: [randomUUID(), user.id, hashToken(token), new Date(Date.now() + 60 * 60 * 1000).toISOString(), nowIso()],
+  });
   return { token, user };
 }
 
-export function resetPasswordWithToken(token: string, newPassword: string): { ok: true } | { ok: false; error: string } {
+export async function resetPasswordWithToken(token: string, newPassword: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const passwordError = validatePassword(newPassword);
   if (passwordError) return { ok: false, error: passwordError };
-  const db = getDb();
-  const row = db
-    .prepare('SELECT * FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?')
-    .get(hashToken(token), nowIso()) as { id: string; user_id: string } | undefined;
+  const db = await getDb();
+  const result = await db.execute({
+    sql: 'SELECT * FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?',
+    args: [hashToken(token), nowIso()],
+  });
+  const row = result.rows[0] as unknown as { id: string; user_id: string } | undefined;
   if (!row) return { ok: false, error: 'Link do resetu hasła jest nieprawidłowy lub wygasł. Poproś o nowy.' };
   const now = nowIso();
-  const tx = db.transaction(() => {
-    db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').run(scryptPassword(newPassword), now, row.user_id);
-    db.prepare('UPDATE password_resets SET used_at = ? WHERE id = ?').run(now, row.id);
-    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(row.user_id);
-    db.prepare('DELETE FROM password_resets WHERE user_id = ? AND id <> ?').run(row.user_id, row.id);
-  });
-  tx();
+  await db.batch([
+    { sql: 'UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?', args: [scryptPassword(newPassword), now, row.user_id] },
+    { sql: 'UPDATE password_resets SET used_at = ? WHERE id = ?', args: [now, row.id] },
+    { sql: 'DELETE FROM sessions WHERE user_id = ?', args: [row.user_id] },
+    { sql: 'DELETE FROM password_resets WHERE user_id = ? AND id <> ?', args: [row.user_id, row.id] },
+  ], 'write');
   return { ok: true };
 }

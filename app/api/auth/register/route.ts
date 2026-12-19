@@ -12,9 +12,9 @@ export async function POST(req: Request) {
   if (!limit.ok) return jsonError('Zbyt wiele prób rejestracji. Spróbuj ponownie później.', 429);
   const parsed = registerSchema.safeParse(await readJson(req));
   if (!parsed.success) return jsonError(zodMessage(parsed.error));
-  const result = registerUser(parsed.data);
+  const result = await registerUser(parsed.data);
   if (!result.ok) return jsonError(result.error, 409);
   await createSession(result.user.id);
-  logEvent('signup', { source: 'web' }, result.user.id);
+  await logEvent('signup', { source: 'web' }, result.user.id);
   return NextResponse.json({ ok: true, redirect: '/panel' }, { status: 201 });
 }

@@ -20,8 +20,8 @@ export default async function PricingPage({
   searchParams: Promise<{ plan?: string; checkout?: string; anulowano?: string }>;
 }) {
   const sp = await searchParams;
-  const plans = getPlans(true);
-  const faqs = getFaqs(true).filter((f) => f.category === 'Płatności' || f.category === 'Dokumenty').slice(0, 5);
+  const plans = await getPlans(true);
+  const faqs = (await getFaqs(true)).filter((f) => f.category === 'Płatności' || f.category === 'Dokumenty').slice(0, 5);
   const user = await getCurrentUser();
   const stripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY);
   const testMode = false;

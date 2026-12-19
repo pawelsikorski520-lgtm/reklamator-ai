@@ -11,12 +11,15 @@ const STATUS_LABEL: Record<string, string> = { paid: 'Opłacone', granted: 'Nada
 
 export default async function AdminPaymentsPage({ searchParams }: { searchParams: Promise<{ msg?: string; blad?: string }> }) {
   const sp = await searchParams;
-  const db = getDb();
-  const plans = getPlans(false);
+  const db = await getDb();
+  const plans = await getPlans(false);
   const planNames = new Map(plans.map((p) => [p.id, p.name]));
-  const summary = db.prepare("SELECT COALESCE(SUM(CASE WHEN status='paid' AND source IN ('stripe','transfer') THEN amount_grosze END),0) AS revenue, SUM(CASE WHEN status='paid' AND source IN ('stripe','transfer') THEN 1 ELSE 0 END) AS paid, SUM(CASE WHEN status='granted' THEN 1 ELSE 0 END) AS granted, SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status IN ('failed','cancelled') THEN 1 ELSE 0 END) AS failed FROM purchases").get() as { revenue: number; paid: number | null; granted: number | null; pending: number | null; failed: number | null };
-  const byPlan = db.prepare("SELECT plan_id, COUNT(*) AS c, COALESCE(SUM(amount_grosze),0) AS s FROM purchases WHERE source IN ('stripe','transfer') AND status='paid' GROUP BY plan_id ORDER BY s DESC").all() as { plan_id: string; c: number; s: number }[];
-  const purchases = db.prepare('SELECT p.id, p.plan_id, p.amount_grosze, p.status, p.source, p.customer_email, p.stripe_session_id, p.note, p.created_at, p.paid_at, u.email AS user_email FROM purchases p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC LIMIT 300').all() as { id: string; plan_id: string; amount_grosze: number; status: string; source: string; customer_email: string | null; stripe_session_id: string | null; note: string | null; created_at: string; paid_at: string | null; user_email: string | null }[];
+  const summaryResult = await db.execute("SELECT COALESCE(SUM(CASE WHEN status='paid' AND source IN ('stripe','transfer') THEN amount_grosze END),0) AS revenue, SUM(CASE WHEN status='paid' AND source IN ('stripe','transfer') THEN 1 ELSE 0 END) AS paid, SUM(CASE WHEN status='granted' THEN 1 ELSE 0 END) AS granted, SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status IN ('failed','cancelled') THEN 1 ELSE 0 END) AS failed FROM purchases");
+  const summary = summaryResult.rows[0] as unknown as { revenue: number; paid: number | null; granted: number | null; pending: number | null; failed: number | null };
+  const byPlanResult = await db.execute("SELECT plan_id, COUNT(*) AS c, COALESCE(SUM(amount_grosze),0) AS s FROM purchases WHERE source IN ('stripe','transfer') AND status='paid' GROUP BY plan_id ORDER BY s DESC");
+  const byPlan = byPlanResult.rows as unknown as { plan_id: string; c: number; s: number }[];
+  const purchasesResult = await db.execute('SELECT p.id, p.plan_id, p.amount_grosze, p.status, p.source, p.customer_email, p.stripe_session_id, p.note, p.created_at, p.paid_at, u.email AS user_email FROM purchases p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC LIMIT 300');
+  const purchases = purchasesResult.rows as unknown as { id: string; plan_id: string; amount_grosze: number; status: string; source: string; customer_email: string | null; stripe_session_id: string | null; note: string | null; created_at: string; paid_at: string | null; user_email: string | null }[];
 
   return (
     <>

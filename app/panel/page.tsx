@@ -12,20 +12,18 @@ export const dynamic = 'force-dynamic';
 export default async function PanelDashboard() {
   const user = await getCurrentUser();
   if (!user) redirect('/logowanie?next=/panel');
-  const db = getDb();
-  const credits = getCreditSummary(user.id);
-  const docs = db
-    .prepare('SELECT id, title, document_type, status, created_at, updated_at, response_due_at FROM documents WHERE user_id = ? ORDER BY updated_at DESC')
-    .all(user.id) as { id: string; title: string; document_type: string; status: string; created_at: string; updated_at: string; response_due_at: string | null }[];
-  const reminders = db
-    .prepare('SELECT r.id, r.title, r.remind_at, r.document_id, r.done, d.title AS doc_title FROM reminders r LEFT JOIN documents d ON d.id = r.document_id WHERE r.user_id = ? AND r.done = 0 ORDER BY r.remind_at ASC LIMIT 6')
-    .all(user.id) as { id: string; title: string; remind_at: string; document_id: string | null; done: number; doc_title: string | null }[];
+  const db = await getDb();
+  const credits = await getCreditSummary(user.id);
+  const docsResult = await db.execute({ sql: 'SELECT id, title, document_type, status, created_at, updated_at, response_due_at FROM documents WHERE user_id = ? ORDER BY updated_at DESC', args: [user.id] });
+  const docs = docsResult.rows as unknown as { id: string; title: string; document_type: string; status: string; created_at: string; updated_at: string; response_due_at: string | null }[];
+  const remindersResult = await db.execute({ sql: 'SELECT r.id, r.title, r.remind_at, r.document_id, r.done, d.title AS doc_title FROM reminders r LEFT JOIN documents d ON d.id = r.document_id WHERE r.user_id = ? AND r.done = 0 ORDER BY r.remind_at ASC LIMIT 6', args: [user.id] });
+  const reminders = remindersResult.rows as unknown as { id: string; title: string; remind_at: string; document_id: string | null; done: number; doc_title: string | null }[];
   const active = docs.filter((d) => d.status !== 'closed');
   const dueSoon = docs
     .filter((d) => d.response_due_at && d.status !== 'closed')
     .sort((a, b) => String(a.response_due_at).localeCompare(String(b.response_due_at)))
     .slice(0, 4);
-  const planName = getPlanNameForUser(user.id);
+  const planName = await getPlanNameForUser(user.id);
   const recent = docs.slice(0, 5);
   const totalCredits = credits.complaint + credits.response + credits.appeal + credits.ocr;
 
