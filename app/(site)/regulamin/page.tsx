@@ -32,7 +32,7 @@ Zabronione jest: korzystanie z Serwisu w sposób naruszający prawo, przesyłani
 
 Serwis udostępnia funkcje bezpłatne (analiza wstępna i przykładowy dokument) oraz pakiety Standard, Premium i PRO opisane w Cenniku. Pakiety są jednorazowe i obejmują wskazane w Cenniku limity dokumentów, analiz i korekt AI. Pakiety nie odnawiają się automatycznie.
 
-Płatności obsługuje zewnętrzny operator płatności (Stripe). Funkcje pakietu odblokowują się po potwierdzeniu płatności przez operatora. Operator nie odpowiada za przerwy w działaniu operatora płatności. Ceny są podane w złotych polskich i są cenami brutto.
+Płatność za pakiet następuje przelewem tradycyjnym na rachunek bankowy Operatora wskazany w Serwisie przy składaniu zamówienia (z podaniem kwoty i tytułu przelewu). Funkcje pakietu odblokowują się po zaksięgowaniu wpłaty i potwierdzeniu jej przez Operatora w panelu. Operator może także udostępnić płatności online obsługiwane przez zewnętrznego operatora płatności; w takim przypadku Operator nie odpowiada za przerwy w działaniu tego operatora. Ceny są podane w złotych polskich i są cenami brutto.
 
 ## 5. Treści generowane przez AI
 

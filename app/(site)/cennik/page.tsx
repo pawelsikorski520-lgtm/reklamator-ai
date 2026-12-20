@@ -48,7 +48,7 @@ export default async function PricingPage({
             </div>
             <div className="card card-pad">
               <h3 className="font-extrabold text-base mb-2">Kiedy odblokuje się dokument?</h3>
-              <p className="text-sm leading-relaxed m-0" style={{ color: 'var(--muted)' }}>Dopiero po potwierdzeniu płatności (Stripe albo wpłaty przelewem). Nie udostępniamy dokumentów premium „na próbę”. Jeśli płatność się nie powiedzie, środki za pakiet nie zostaną pobrane.</p>
+              <p className="text-sm leading-relaxed m-0" style={{ color: 'var(--muted)' }}>Dopiero po potwierdzeniu wpłaty (przelew tradycyjny na rachunek Operatora; ewentualnie płatność online, jeśli jest włączona). Nie udostępniamy dokumentów premium „na próbę”. Pakiet jest jednorazowy i nie odnawia się automatycznie.</p>
             </div>
             <div className="card card-pad">
               <h3 className="font-extrabold text-base mb-2">Potrzebujesz faktury?</h3>

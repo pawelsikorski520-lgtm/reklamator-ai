@@ -19,7 +19,7 @@ Administratorem Twoich danych osobowych jest Operator serwisu Reklamator AI. Dan
 - **Dane konta:** imię i nazwisko, adres e-mail, hasło w postaci skrótu kryptograficznego (scrypt), opcjonalnie adres, miejscowość i kod pocztowy.
 - **Dane spraw:** treść opisów, dane konsumenta i sprzedawcy, kwoty, daty, żądania, treść pism, odpowiedzi sprzedawcy, notatki, przypomnienia, oceny dokumentów.
 - **Pliki i zdjęcia:** paragony, faktury, umowy, gwarancje, zdjęcia uszkodzeń i odpowiedzi sprzedawcy, w tym dane odczytane z tych plików.
-- **Dane płatności i rozliczeń:** identyfikator sesji płatności, status, kwota, plan, adres e-mail powiązany z płatnością. Nie przechowujemy pełnych numerów kart — płatność obsługuje Stripe.
+- **Dane płatności i rozliczeń:** identyfikator płatności, status, kwota, plan, adres e-mail powiązany z płatnością. Nie przechowujemy numerów kart płatniczych ani numerów rachunków bankowych klientów — przy przelewie tradycyjnym zapisujemy wyłącznie status i kwotę wpłaty; ewentualne płatności online obsługuje zewnętrzny operator płatności.
 - **Dane techniczne i statystyki:** adres IP w logach serwera, typ przeglądarki, odwiedzone podstrony, zdarzenia w aplikacji (np. analiza, generowanie dokumentu) w celu bezpieczeństwa i rozwoju Serwisu.
 - **Korespondencja:** dane podane w formularzu kontaktowym, zgłoszeniu błędu lub reklamacji usługi.
 
@@ -38,8 +38,8 @@ Podanie danych jest dobrowolne, ale niezbędne do skorzystania z konta, płatno�
 ## 4. Odbiorcy danych i podmioty przetwarzające
 
 Dane mogą być przekazywane zaufanym dostawcom, wyłącznie w zakresie niezbędnym do świadczenia usług:
-- **Stripe** — obsługa płatności (Stripe Payments Europe, Ltd. / Stripe, Inc.);
-- **OpenAI** (lub inny dostawca modelu językowego wskazany w konfiguracji) — analiza treści sprawy, generowanie pism i odczyt zdjęć, jeżeli funkcje AI są aktywne;
+- **Google** (usługa Gemini API; lub inny dostawca modelu językowego wskazany w konfiguracji) — analiza treści sprawy, generowanie pism i odczyt zdjęć, jeżeli funkcje AI są aktywne;
+- **Stripe** (jeżeli płatności online są włączone) — obsługa płatności online (Stripe Payments Europe, Ltd. / Stripe, Inc.);
 - **Resend** — wysyłka e-maili transakcyjnych, w szczególności linku do resetu hasła;
 - **dostawca hostingu i infrastruktury** — utrzymanie serwerów, kopii zapasowych i bezpieczeństwa.
 
@@ -47,7 +47,7 @@ Dane mogą być ujawnione organom publicznym, jeżeli obowiązek taki wynika z p
 
 ## 5. Przekazywanie danych poza EOG
 
-Jeżeli dostawca usługi (np. OpenAI lub Stripe) przetwarza dane poza Europejskim Obszarem Gospodarczym, odbywa się to na podstawie standardowych klauzul umownych (SCC) zatwierdzonych przez Komisję Europejską lub innych mechanizmów zgodnych z RODO. Więcej informacji o zabezpieczeniach stosowanych przez dostawców znajdziesz w ich dokumentach prywatności.
+Jeżeli dostawca usługi (np. Google, Resend lub Stripe) przetwarza dane poza Europejskim Obszarem Gospodarczym, odbywa się to na podstawie standardowych klauzul umownych (SCC) zatwierdzonych przez Komisję Europejską lub innych mechanizmów zgodnych z RODO. Więcej informacji o zabezpieczeniach stosowanych przez dostawców znajdziesz w ich dokumentach prywatności.
 
 ## 6. Okres przechowywania
 
@@ -89,7 +89,7 @@ export default async function PrivacyPage() {
         <div className="wrap">
           <span className="eyebrow eyebrow-light">Dokumenty prawne</span>
           <h1>Polityka prywatności</h1>
-          <p>Ostatnia aktualizacja: 19 grudnia 2026 r. {s.company_name ? `Administrator: ${s.company_name}${s.company_address ? `, ${s.company_address}` : ''}.` : 'Dane Administratora znajdują się w zakładce Kontakt.'}</p>
+          <p>Ostatnia aktualizacja: 20 grudnia 2026 r. {s.company_name ? `Administrator: ${s.company_name}${s.company_address ? `, ${s.company_address}` : ''}.` : 'Dane Administratora znajdują się w zakładce Kontakt.'}</p>
         </div>
       </section>
       <section className="section" style={{ paddingTop: 40, paddingBottom: 64 }}>

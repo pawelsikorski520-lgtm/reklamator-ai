@@ -708,7 +708,7 @@ export default function GeneratorWizard({
                   </div>
                   {analysis.notice && <div className="alert alert-info mb-4"><Info size={17} /><span>{analysis.notice}</span></div>}
                   {analysis.mode === 'template' && !analysis.notice && (
-                    <div className="alert alert-neutral mb-4"><Info size={17} /><span>Model AI nie jest skonfigurowany, więc analiza została przygotowana z szablonu i zweryfikowanej bazy prawnej. Administrator może dodać klucz OPENAI_API_KEY, aby włączyć pełną analizę AI.</span></div>
+                    <div className="alert alert-neutral mb-4"><Info size={17} /><span>Model AI nie jest skonfigurowany, więc analiza została przygotowana z szablonu i zweryfikowanej bazy prawnej. Administrator może dodać klucz modelu AI, aby włączyć pełną analizę AI.</span></div>
                   )}
                   <p className="text-[.95rem] leading-[1.75] m-0" style={{ color: '#33475b' }}>{analysis.summary}</p>
 

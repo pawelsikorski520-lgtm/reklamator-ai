@@ -294,7 +294,7 @@ export default function DocumentWorkspace({
     setReplyError(null);
     if (replyText.trim().length < 20 && !replyImage) return setReplyError('Wklej treść odpowiedzi sprzedawcy (co najmniej 20 znaków) lub dodaj zdjęcie.');
     if (credits.response <= 0) return setReplyError('Brak analizy odpowiedzi w pakiecie. Wybierz pakiet PREMIUM lub PRO, aby kontynuować.');
-    if (!aiConfigured) return setReplyError('Analiza odpowiedzi wymaga skonfigurowanego modelu AI (OPENAI_API_KEY). Poproś administratora o konfigurację.');
+    if (!aiConfigured) return setReplyError('Analiza odpowiedzi wymaga skonfigurowanego modelu AI. Poproś administratora o konfigurację.');
     setAnalyzing(true);
     const r = await api(`/api/documents/${doc.id}/response`, 'POST', { replyText, replyImage });
     setAnalyzing(false);
@@ -312,7 +312,7 @@ export default function DocumentWorkspace({
   async function generateFollowUp(kind: 'appeal' | 'response') {
     if (!analysis) return notify('err', 'Najpierw przeanalizuj odpowiedź sprzedawcy.');
     if (credits.appeal <= 0) return notify('err', 'Brak odwołania w pakiecie. Odwołanie i projekt odpowiedzi są dostępne w pakietach PREMIUM i PRO.');
-    if (!aiConfigured) return notify('err', 'Przygotowanie odwołania wymaga skonfigurowanego modelu AI (OPENAI_API_KEY).');
+    if (!aiConfigured) return notify('err', 'Przygotowanie odwołania wymaga skonfigurowanego modelu AI.');
     setAppealBusy(kind);
     const r = await api(`/api/documents/${doc.id}/appeal`, 'POST', { mode: kind, extraContext });
     setAppealBusy(null);
@@ -565,7 +565,7 @@ export default function DocumentWorkspace({
                   {analyzing ? <><LoaderCircle size={15} className="animate-spin" /> Analizuję odpowiedź…</> : <><Bot size={15} /> Analizuj odpowiedź ({credits.response})</>}
                 </button>
                 {credits.response <= 0 && <Link href="/cennik?plan=premium" className="btn btn-outline btn-sm"><LockKeyhole size={14} /> Dokup pakiet PREMIUM</Link>}
-                {!aiConfigured && <span className="text-xs" style={{ color: 'var(--amber)' }}>Wymaga klucza OPENAI_API_KEY.</span>}
+                {!aiConfigured && <span className="text-xs" style={{ color: 'var(--amber)' }}>Wymaga skonfigurowanego modelu AI.</span>}
               </div>
 
               {analysis && (

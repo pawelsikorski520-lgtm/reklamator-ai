@@ -39,7 +39,7 @@ export default async function GeneratorPage({ searchParams }: { searchParams: Pr
             <div className="alert alert-info mb-5">
               <Info size={18} />
               <span>
-                <strong>Tryb szablonowy.</strong> Model AI nie jest jeszcze skonfigurowany na tym serwerze, więc analizy i pisma powstają z przygotowanych szablonów i zweryfikowanej bazy prawnej. Pełne AI włączysz, dodając klucz <code>OPENAI_API_KEY</code> w konfiguracji serwera. <Link href="/informacja-o-ai" className="link">Więcej o działaniu AI</Link>.
+                <strong>Tryb szablonowy.</strong> Model AI nie jest jeszcze skonfigurowany na tym serwerze, więc analizy i pisma powstają z przygotowanych szablonów i zweryfikowanej bazy prawnej. Pełne AI włączysz, dodając klucz modelu AI w konfiguracji serwera. <Link href="/informacja-o-ai" className="link">Więcej o działaniu AI</Link>.
               </span>
             </div>
           )}

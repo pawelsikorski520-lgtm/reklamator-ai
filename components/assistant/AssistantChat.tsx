@@ -33,7 +33,7 @@ export default function AssistantChat({ categories, aiConfigured, initialCategor
       role: 'assistant',
       content: aiConfigured
         ? 'Dzień dobry! Jestem asystentem praw konsumenta. Opisz swoją sytuację swoimi słowami — wyjaśnię, jakie masz prawa, wskażę możliwe podstawy prawne i podpowiem, co możesz zrobić dalej. Nie wymyślam przepisów ani terminów: korzystam z zamkniętej, zweryfikowanej bazy.'
-        : 'Asystent AI nie jest jeszcze skonfigurowany na tym serwerze (brakuje klucza OPENAI_API_KEY). Nadal możesz wybrać kategorię sprawy po prawej stronie i zobaczyć zweryfikowane podstawy prawne oraz skorzystać z bezpłatnej analizy w generatorze. Pełna rozmowa z AI włączy się po konfiguracji klucza przez administratora.',
+        : 'Asystent AI nie jest jeszcze skonfigurowany na tym serwerze (brakuje klucza modelu AI). Nadal możesz wybrać kategorię sprawy po prawej stronie i zobaczyć zweryfikowane podstawy prawne oraz skorzystać z bezpłatnej analizy w generatorze. Pełna rozmowa z AI włączy się po konfiguracji klucza przez administratora.',
       mode: aiConfigured ? 'ai' : 'template',
     },
   ]);

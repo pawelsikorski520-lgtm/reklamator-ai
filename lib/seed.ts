@@ -373,7 +373,7 @@ export const FAQS_SEED = [
   {
     question: 'Jak działa płatność i kiedy otrzymam dostęp?',
     answer:
-      'Płatność obsługuje Stripe (karta, BLIK lub inne metody dostępne w Twoim koszyku). Dokument i funkcje pakietu odblokowują się dopiero po potwierdzeniu płatności przez operatora – przez webhook lub bezpośrednie sprawdzenie statusu sesji Stripe. Nie otrzymasz dostępu „na próbę” przed zaksięgowaniem płatności.',
+      'Płatność za pakiet wykonujesz przelewem tradycyjnym na rachunek bankowy Operatora. Numer konta, kwotę i tytuł przelewu zobaczysz od razu po kliknięciu „Kup pakiet”. Dokument i funkcje pakietu odblokowują się po potwierdzeniu wpłaty przez Operatora — zwykle w ciągu jednego dnia roboczego. Nie otrzymasz dostępu „na próbę” przed potwierdzeniem płatności.',
     category: 'Płatności',
     sortOrder: 5,
   },
