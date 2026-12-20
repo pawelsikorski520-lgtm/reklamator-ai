@@ -68,7 +68,7 @@ export default async function BankTransferPage({ params }: { params: Promise<{ i
 
       {pending ? (
         account ? (
-          <TransferBox owner={owner} account={account} amountLabel={amountLabel} title={title} />
+          <TransferBox owner={owner} account={account} blikPhone={s.blik_phone.trim()} amountLabel={amountLabel} title={title} />
         ) : (
           <div className="alert alert-warn" role="alert">
             <Info size={18} />

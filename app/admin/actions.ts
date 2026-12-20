@@ -242,7 +242,7 @@ export async function adminDeleteTicket(fd: FormData) {
 export async function adminSaveSettings(fd: FormData) {
   const path = '/admin/konfiguracja';
   await guard(path);
-  const keys = ['company_name', 'company_address', 'company_nip', 'contact_email', 'contact_phone', 'bank_owner', 'bank_account', 'footer_note', 'ai_disclaimer', 'hero_badge', 'hero_title', 'hero_subtitle'];
+  const keys = ['company_name', 'company_address', 'company_nip', 'contact_email', 'contact_phone', 'bank_owner', 'bank_account', 'blik_phone', 'footer_note', 'ai_disclaimer', 'hero_badge', 'hero_title', 'hero_subtitle'];
   const db10 = await getDb();
   for (const key of keys) {
     if (fd.has(key)) {

@@ -74,6 +74,7 @@ export default async function AdminSettingsPage({ searchParams }: { searchParams
               <div className="divider" />
               <div className="field"><label className="label" htmlFor="set-bank-owner">Dane do przelewów — odbiorca (imię i nazwisko lub nazwa)</label><input id="set-bank-owner" name="bank_owner" className="input" defaultValue={s.bank_owner} maxLength={200} placeholder="np. Jan Kowalski" /></div>
               <div className="field"><label className="label" htmlFor="set-bank-account">Dane do przelewów — numer konta (IBAN)</label><input id="set-bank-account" name="bank_account" className="input" defaultValue={s.bank_account} maxLength={60} placeholder="PL00 0000 0000 0000 0000 0000 0000" /></div>
+              <div className="field"><label className="label" htmlFor="set-blik-phone">BLIK na telefon — numer telefonu (opcjonalnie)</label><input id="set-blik-phone" name="blik_phone" className="input" defaultValue={s.blik_phone} maxLength={20} placeholder="np. 600 700 800" /></div>
               <p className="hint">Te dane pokazują się klientowi przy płatności przelewem (gdy Stripe nie jest skonfigurowany). Wystarczy zwykłe konto osobiste — bez firmy i bez umów z operatorami płatności. Wpłatę potwierdzasz w zakładce „Płatności”.</p>
               <div className="divider" />
               <div className="admin-form-row">

@@ -435,6 +435,7 @@ export const SETTINGS_SEED: Record<string, string> = {
   company_nip: '',
   bank_owner: '',
   bank_account: '',
+  blik_phone: '',
   footer_note:
     'Reklamator AI wspiera w przygotowaniu pism konsumenckich. Nie jest kancelarią prawną i nie gwarantuje wyniku sprawy.',
   ai_disclaimer:

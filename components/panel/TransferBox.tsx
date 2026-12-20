@@ -6,12 +6,22 @@ import { Check, Copy } from 'lucide-react';
 interface Props {
   owner: string;
   account: string;
+  blikPhone?: string;
   amountLabel: string;
   title: string;
 }
 
-export default function TransferBox({ owner, account, amountLabel, title }: Props) {
+function formatPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 9) return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
+  return raw.trim();
+}
+
+export default function TransferBox({ owner, account, blikPhone = '', amountLabel, title }: Props) {
   const [copied, setCopied] = useState<string | null>(null);
+  const [showBlik, setShowBlik] = useState(false);
+  const blikDigits = blikPhone.replace(/\D/g, '');
+  const blikFormatted = formatPhone(blikPhone);
 
   async function copy(key: string, value: string) {
     try {
@@ -51,6 +61,32 @@ export default function TransferBox({ owner, account, amountLabel, title }: Prop
             </div>
           </div>
 
+          {blikDigits.length >= 9 && (
+            <div className="rounded-xl border p-4" style={{ borderColor: 'var(--line)', background: 'var(--paper)' }}>
+              <div className="text-xs uppercase tracking-wide" style={{ color: 'var(--muted)' }}>BLIK na telefon</div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {showBlik ? (
+                  <b className="text-base font-mono tracking-wide">{blikFormatted}</b>
+                ) : (
+                  <b className="text-base font-mono tracking-widest" aria-label="Numer ukryty">••• ••• •••</b>
+                )}
+                {showBlik ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" className="btn btn-primary btn-sm shrink-0" onClick={() => void copy('blik', blikDigits)}>
+                      {copied === 'blik' ? <Check size={14} /> : <Copy size={14} />} {copied === 'blik' ? 'Skopiowano' : 'Kopiuj numer'}
+                    </button>
+                    <button type="button" className="btn btn-outline btn-sm shrink-0" onClick={() => setShowBlik(false)}>Ukryj</button>
+                  </div>
+                ) : (
+                  <button type="button" className="btn btn-outline btn-sm shrink-0" onClick={() => setShowBlik(true)}>Pokaż numer</button>
+                )}
+              </div>
+              <p className="mt-2 mb-0 text-xs" style={{ color: 'var(--muted)', lineHeight: 1.6 }}>
+                Szybka wpłata z aplikacji bankowej: wybierz „BLIK na telefon”, wpisz powyższy numer, kwotę <b>{amountLabel}</b> i tytuł <b className="font-mono">{title}</b>. Prowizji nie pobieramy.
+              </p>
+            </div>
+          )}
+
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border p-4" style={{ borderColor: 'var(--line)', background: 'var(--paper)' }}>
               <div className="text-xs uppercase tracking-wide" style={{ color: 'var(--muted)' }}>Kwota</div>
@@ -74,7 +110,7 @@ export default function TransferBox({ owner, account, amountLabel, title }: Prop
         </div>
 
         <ol className="mt-5 mb-0 pl-5 grid gap-2 text-sm list-decimal" style={{ lineHeight: 1.65 }}>
-          <li>Zaloguj się do swojej bankowości i zrób zwykły przelew na powyższy numer konta.</li>
+          <li>Zaloguj się do swojej bankowości i zrób zwykły przelew na powyższy numer konta{blikDigits.length >= 9 ? ' albo wyślij BLIK-iem na telefon (numer po kliknięciu „Pokaż numer”)' : ''}.</li>
           <li>Wpisz dokładnie kwotę <b>{amountLabel}</b> i tytuł <b className="font-mono">{title}</b> — po tytule rozpoznamy Twoją wpłatę.</li>
           <li>Po zaksięgowaniu wpłaty administrator potwierdzi ją w panelu. Pakiet aktywuje się wtedy automatycznie.</li>
           <li>Nie musisz nic więcej klikać. Status sprawdzisz w zakładce „Płatności i pakiety”.</li>
