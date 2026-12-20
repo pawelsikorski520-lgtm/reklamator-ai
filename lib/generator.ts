@@ -746,7 +746,7 @@ export async function extractDocumentFromImage(input: {
     return {
       ok: false,
       notConfigured: true,
-      error: 'Analiza zdjęć wymaga skonfigurowanego modelu AI z obsługą obrazów (OPENAI_API_KEY). Administrator może dodać klucz w konfiguracji serwera.',
+      error: 'Analiza zdjęć wymaga działającego modelu AI z obsługą obrazów (zmienna OPENAI_API_KEY po stronie serwera). Odśwież stronę i spróbuj ponownie; jeśli błąd się powtarza, skontaktuj się z administratorem.',
     };
   }
   const result = await callAiJson<unknown>({

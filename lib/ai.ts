@@ -5,7 +5,7 @@ export type AiResult<T> =
   | { ok: false; code: 'AI_NOT_CONFIGURED' | 'AI_ERROR'; error: string };
 
 export function isAiConfigured(): boolean {
-  return Boolean(process.env.OPENAI_API_KEY);
+  return Boolean(process.env.OPENAI_API_KEY?.trim());
 }
 
 interface CallOptions {
@@ -41,7 +41,7 @@ function extractJson(text: string): unknown | null {
  * Klucz API pozostaje wyłącznie na serwerze.
  */
 export async function callAiJson<T>(opts: CallOptions): Promise<AiResult<T>> {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) {
     return {
       ok: false,
@@ -49,8 +49,8 @@ export async function callAiJson<T>(opts: CallOptions): Promise<AiResult<T>> {
       error: 'Model AI nie jest skonfigurowany. Administrator musi dodać OPENAI_API_KEY po stronie serwera.',
     };
   }
-  const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
-  const model = process.env.OPENAI_MODEL || 'gpt-4.1-mini';
+  const baseUrl = (process.env.OPENAI_BASE_URL?.trim() || 'https://api.openai.com/v1').replace(/\/+$/, '');
+  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-4.1-mini';
 
   const userContent = opts.images?.length
     ? [
