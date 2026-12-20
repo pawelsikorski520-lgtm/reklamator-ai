@@ -201,6 +201,8 @@
 
 .logo { display: inline-flex; align-items: center; gap: 11px; flex-shrink: 0; }
 .logo-mark { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(145deg, var(--green-bright), var(--green-dark)); color: #032015; box-shadow: 0 8px 20px -8px rgba(18,184,134,.7); }
+.logo-mark.logo-mark-img { background: transparent; box-shadow: 0 6px 16px -8px rgba(11,26,52,.55); overflow: hidden; padding: 0; }
+.logo-mark.logo-mark-img img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
 .logo-text { font-weight: 850; font-size: 1.04rem; letter-spacing: .075em; line-height: 1; white-space: nowrap; }
 .logo-text span { color: var(--green-bright); margin-left: 3px; }
 .logo-dark .logo-text span { color: var(--green-dark); }
