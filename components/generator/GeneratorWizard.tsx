@@ -136,7 +136,7 @@ export default function GeneratorWizard({
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [uploadKind, setUploadKind] = useState('receipt');
+  const [uploadKind, setUploadKind] = useState('damage');
   const [ocrLeft, setOcrLeft] = useState(credits.ocr);
   const [editingUploadId, setEditingUploadId] = useState<string | null>(null);
   const [editData, setEditData] = useState<ExtractedDoc | null>(null);
@@ -596,8 +596,8 @@ export default function GeneratorWizard({
               <div className="mt-6 pt-5" style={{ borderTop: '1px solid var(--line)' }}>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
-                    <h3 className="flex items-center gap-2 font-extrabold text-[.98rem] m-0"><ScanLine size={18} className="text-[color:var(--green-dark)]" /> Analiza zdjęć dokumentów <span className="badge badge-navy">PRO</span></h3>
-                    <p className="text-xs mt-1.5 mb-0" style={{ color: 'var(--muted)' }}>Paragon, faktura, umowa, gwarancja, zdjęcie uszkodzenia lub odpowiedź sprzedawcy. AI odczyta dane, a Ty je sprawdzisz i poprawisz.</p>
+                    <h3 className="flex items-center gap-2 font-extrabold text-[.98rem] m-0"><ScanLine size={18} className="text-[color:var(--green-dark)]" /> Zdjęcia dokumentów i uszkodzeń <span className="badge badge-navy">PRO</span></h3>
+                    <p className="text-xs mt-1.5 mb-0" style={{ color: 'var(--muted)' }}>Dodaj zdjęcie uszkodzonego telefonu lub innego produktu (opcjonalnie), a także paragon, fakturę, umowę, gwarancję czy odpowiedź sprzedawcy. Zdjęcia trafią do pisma jako załączniki.</p>
                   </div>
                   <span className="badge badge-green">Pozostało analiz: {hasOcr ? ocrLeft : 0}</span>
                 </div>
@@ -609,7 +609,7 @@ export default function GeneratorWizard({
                       </select>
                       <label className={`btn btn-outline btn-sm ${uploading ? 'opacity-60 pointer-events-none' : ''}`}>
                         {uploading ? <LoaderCircle size={16} className="animate-spin" /> : <Upload size={16} />}
-                        {uploading ? 'Odczytywanie…' : 'Dodaj zdjęcie'}
+                        {uploading ? 'Odczytywanie…' : 'Dodaj zdjęcie (opcjonalnie)'}
                         <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={uploading} onChange={(e) => { void handleUpload(e.target.files?.[0] || null); e.currentTarget.value = ''; }} />
                       </label>
                       <span className="text-xs" style={{ color: 'var(--muted-2)' }}>JPG, PNG, WEBP · maks. 6 MB</span>
@@ -619,7 +619,8 @@ export default function GeneratorWizard({
                       <div className="mt-4 grid gap-2">
                         {uploads.map((u) => (
                           <div key={u.id} className="flex items-center gap-3 p-3 rounded-xl" style={{ background: 'var(--paper)', border: '1px solid var(--line)' }}>
-                            <FileText size={18} className="text-[color:var(--green-dark)]" />
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={`/api/uploads/${u.id}`} alt={u.originalName} loading="lazy" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8, flexShrink: 0, border: '1px solid var(--line)' }} />
                             <div className="min-w-0 flex-1">
                               <b className="block text-sm truncate">{u.originalName}</b>
                               <small className="text-xs" style={{ color: 'var(--muted)' }}>{u.extracted?.documentType || 'Dokument'} · pewność odczytu: {confidenceLabel(u.extracted?.confidence || 'medium')}</small>

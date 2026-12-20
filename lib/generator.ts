@@ -313,6 +313,7 @@ function composeComplaintText(input: {
   body: string[];
   basisIds: LegalBasisId[];
   cityFallback?: string;
+  attachments?: string[];
 }): string {
   const { fields, title, subject, body, basisIds } = input;
   const city = fields.consumerCity?.trim() || input.cityFallback || '[miejscowość]';
@@ -349,6 +350,7 @@ function composeComplaintText(input: {
   lines.push('');
   lines.push('ZAŁĄCZNIKI');
   for (const a of attachmentsFor(fields)) lines.push(`- ${a}`);
+  for (const a of input.attachments || []) lines.push(`- ${a}`);
   lines.push('');
   lines.push('Z poważaniem,');
   lines.push('');
@@ -367,7 +369,9 @@ const aiLetterSchema = z.object({
 export async function generateComplaintLetter(
   fields: ComplaintFields,
   category: CategoryLike,
+  options: { attachments?: string[] } = {},
 ): Promise<{ ok: true; letter: GeneratedLetter } | { ok: false; code: 'AI_ERROR'; error: string }> {
+  const attachments = options.attachments || [];
   const basisIds = selectDocumentBases(category.slug, fields.expectation);
   const isWithdrawal = basisIds.includes('withdrawal') && category.slug === 'zakupy-online';
   const product = fields.productName?.trim() || category.name.replace(/^Reklamacja\s+/i, '').toLowerCase();
@@ -379,7 +383,7 @@ export async function generateComplaintLetter(
       ok: true,
       letter: {
         title,
-        contentText: composeComplaintText({ fields, title, subject, body: templateBody(fields, category, basisIds), basisIds }),
+        contentText: composeComplaintText({ fields, title, subject, body: templateBody(fields, category, basisIds), basisIds, attachments }),
         legalBasisIds: basisIds,
         mode: 'template',
         model: null,
@@ -419,7 +423,7 @@ Napisz treść pisma.`,
     ok: true,
     letter: {
       title,
-      contentText: composeComplaintText({ fields, title, subject, body: d.body_paragraphs, basisIds }),
+      contentText: composeComplaintText({ fields, title, subject, body: d.body_paragraphs, basisIds, attachments }),
       legalBasisIds: basisIds,
       mode: 'ai',
       model: result.model,

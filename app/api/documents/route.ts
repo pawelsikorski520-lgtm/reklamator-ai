@@ -7,6 +7,7 @@ import { getCategory, getCreditSummary, getDb, getPlan, logEvent, nowIso } from 
 import { encryptJson, encryptText } from '@/lib/crypto';
 import { generateComplaintLetter } from '@/lib/generator';
 import { takeCredit } from '@/lib/documents';
+import { UPLOAD_KIND_LABELS } from '@/lib/constants';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -32,7 +33,14 @@ export async function POST(req: Request) {
   }
 
   const { uploadIds, ...fields } = parsed.data;
-  const generated = await generateComplaintLetter(fields, category);
+  const attachments: string[] = [];
+  const dbForUploads = await getDb();
+  for (const uploadId of uploadIds || []) {
+    const uploadResult = await dbForUploads.execute({ sql: 'SELECT kind, original_name FROM uploads WHERE id = ? AND user_id = ?', args: [uploadId, user.id] });
+    const uploadRow = uploadResult.rows[0] as unknown as { kind: string; original_name: string } | undefined;
+    if (uploadRow) attachments.push(`${UPLOAD_KIND_LABELS[uploadRow.kind] || 'Dokument'}: ${uploadRow.original_name}`);
+  }
+  const generated = await generateComplaintLetter(fields, category, { attachments });
   if (!generated.ok) return jsonError(generated.error, 502);
   const letter = generated.letter;
 

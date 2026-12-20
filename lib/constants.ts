@@ -46,6 +46,8 @@ export const UPLOAD_KINDS = [
   { value: 'other', label: 'Inny dokument' },
 ] as const;
 
+export const UPLOAD_KIND_LABELS: Record<string, string> = Object.fromEntries(UPLOAD_KINDS.map((k) => [k.value, k.label]));
+
 export const TICKET_TYPES = [
   { value: 'contact', label: 'Pytanie ogólne' },
   { value: 'bug', label: 'Zgłoszenie błędu' },

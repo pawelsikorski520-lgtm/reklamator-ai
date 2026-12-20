@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 import type { DocumentBundle } from '@/lib/documents';
 import type { CreditSummary } from '@/lib/db';
-import { DOCUMENT_TYPE_LABELS, STATUS_LABELS, STATUS_OPTIONS } from '@/lib/constants';
+import { DOCUMENT_TYPE_LABELS, STATUS_LABELS, STATUS_OPTIONS, UPLOAD_KIND_LABELS } from '@/lib/constants';
 import { formatDatePl, formatShortDate, toDateInputValue } from '@/lib/format';
 import type { ReplyAnalysis } from '@/lib/generator';
 
@@ -80,6 +80,7 @@ export default function DocumentWorkspace({
   const [dueBasis, setDueBasis] = useState(doc.response_rule_basis || '');
   const [caseSaving, setCaseSaving] = useState(false);
 
+  const [uploads, setUploads] = useState(bundle.uploads);
   const [notes, setNotes] = useState(bundle.notes);
   const [noteText, setNoteText] = useState('');
   const [noteSaving, setNoteSaving] = useState(false);
@@ -202,6 +203,37 @@ export default function DocumentWorkspace({
     const n = r.data.note as { id: string; content: string; createdAt: string };
     setNotes((prev) => [n, ...prev]);
     setNoteText('');
+  }
+
+  function attachmentLabel(u: { kind: string; originalName: string }) {
+    return `${UPLOAD_KIND_LABELS[u.kind] || 'Dokument'}: ${u.originalName}`;
+  }
+
+  async function deleteUpload(id: string) {
+    if (!window.confirm('Usunąć to zdjęcie z dokumentu?')) return;
+    const r = await api(`/api/uploads/${id}`, 'DELETE');
+    if (!r.ok) return notify('err', String(r.data.error || 'Nie udało się usunąć zdjęcia.'));
+    setUploads((prev) => prev.filter((u) => u.id !== id));
+    notify('ok', String(r.data.message || 'Zdjęcie zostało usunięte.'));
+  }
+
+  function addAttachmentsToContent() {
+    if (uploads.length === 0) return notify('err', 'Brak zdjęć w tym dokumencie.');
+    const lines = uploads.map((u) => `- ${attachmentLabel(u)}`).filter((l) => !content.includes(l));
+    if (lines.length === 0) return notify('ok', 'Wszystkie zdjęcia są już na liście załączników.');
+    const marker = 'ZAŁĄCZNIKI';
+    let next: string;
+    if (content.includes(marker)) {
+      const idx = content.indexOf(marker);
+      const after = content.slice(idx + marker.length);
+      const m = /^(\s*\n(?:-\s[^\n]*\n?)*)/.exec(after);
+      const insertPos = idx + marker.length + (m ? m[0].replace(/\n*$/, '').length : 0);
+      next = `${content.slice(0, insertPos)}\n${lines.join('\n')}${content.slice(insertPos)}`;
+    } else {
+      next = `${content.trimEnd()}\n\nZAŁĄCZNIKI\n${lines.join('\n')}\n`;
+    }
+    setContent(next);
+    notify('ok', 'Dodano zdjęcia do listy załączników. Zapisz zmiany.');
   }
 
   async function deleteNote(id: string) {
@@ -395,7 +427,7 @@ export default function DocumentWorkspace({
                 <div className="editor-foot">
                   <span>{wordCount} słów · {content.length} znaków {dirty && <b style={{ color: 'var(--amber)' }}>· niezapisane zmiany</b>}</span>
                   <div className="flex flex-wrap gap-1.5">
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => insertAtCursor('Załączniki:\n- ')}><Plus size={13} /> Załączniki</button>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => addAttachmentsToContent()}><Plus size={13} /> Załączniki (zdjęcia)</button>
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => insertAtCursor('W związku z powyższym podtrzymuję swoje żądanie i wnoszę o jego realizację w terminie 14 dni od otrzymania niniejszego pisma.')}><Plus size={13} /> Wezwanie</button>
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => insertAtCursor('Z poważaniem,\n\n\n________________________________\n(' + (fields.consumerName || 'imię i nazwisko') + ')')}><Plus size={13} /> Podpis</button>
                   </div>
@@ -407,6 +439,41 @@ export default function DocumentWorkspace({
                 <div className="editor-foot"><span>Podgląd treści — tak wygląda dokument do edycji i pobrania.</span></div>
               </>
             )}
+          </div>
+
+          <div className="panel-card">
+            <div className="panel-card-head">
+              <h2 className="flex items-center gap-2"><FileText size={17} /> Zdjęcia i załączniki {uploads.length > 0 && <span className="badge badge-green">{uploads.length}</span>}</h2>
+              {uploads.length > 0 && (
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => addAttachmentsToContent()}><Plus size={14} /> Dodaj do listy załączników</button>
+              )}
+            </div>
+            <div className="panel-card-body">
+              {uploads.length === 0 ? (
+                <p className="text-sm m-0" style={{ color: 'var(--muted)' }}>Brak zdjęć przy tym piśmie. Zdjęcia dodasz w kreatorze pisma (krok „Analiza zdjęć dokumentów", pakiet PRO).</p>
+              ) : (
+                <>
+                  <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
+                    {uploads.map((u) => (
+                      <div key={u.id} style={{ border: '1px solid var(--line)', borderRadius: 14, overflow: 'hidden', background: 'var(--paper)' }}>
+                        <a href={`/api/uploads/${u.id}`} target="_blank" rel="noopener noreferrer" title="Otwórz zdjęcie w nowej karcie">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={`/api/uploads/${u.id}`} alt={attachmentLabel(u)} loading="lazy" style={{ display: 'block', width: '100%', height: 110, objectFit: 'cover' }} />
+                        </a>
+                        <div style={{ padding: '8px 10px' }}>
+                          <b className="block text-xs" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={attachmentLabel(u)}>{attachmentLabel(u)}</b>
+                          <div className="flex items-center justify-between mt-1.5 gap-2">
+                            <a href={`/api/uploads/${u.id}`} target="_blank" rel="noopener noreferrer" className="text-xs font-bold" style={{ color: 'var(--green-dark)' }}>Podgląd</a>
+                            <button type="button" className="icon-btn danger" onClick={() => void deleteUpload(u.id)} aria-label={`Usuń zdjęcie: ${u.originalName}`}><Trash2 size={14} /></button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs mt-3 mb-0" style={{ color: 'var(--muted)' }}>Zdjęcia dołączone do tego pisma są dodawane na końcu pliku PDF jako „Załącznik nr 1, 2…".</p>
+                </>
+              )}
+            </div>
           </div>
 
           {category && (

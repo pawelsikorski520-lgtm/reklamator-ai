@@ -20,7 +20,7 @@ function isHeader(block: string): boolean {
 /**
  * Renderuje treść pisma do PDF z osadzonymi fontami DejaVu (pełna obsługa polskich znaków).
  */
-export function generatePdfBuffer(contentText: string, options: { title?: string; subtitle?: string } = {}): Promise<Buffer> {
+export function generatePdfBuffer(contentText: string, options: { title?: string; subtitle?: string; images?: { dataUrl: string; label: string }[] } = {}): Promise<Buffer> {
   const regular = path.join(process.cwd(), 'public', 'fonts', 'DejaVuSans.ttf');
   const bold = path.join(process.cwd(), 'public', 'fonts', 'DejaVuSans-Bold.ttf');
 
@@ -88,6 +88,30 @@ export function generatePdfBuffer(contentText: string, options: { title?: string
           .fontSize(10.5)
           .fillColor('#111827')
           .text(block.replace(/\n/g, ' '), { width: contentWidth, lineGap: 3.2, align: 'left' });
+      });
+
+      // Załączniki graficzne na końcu pisma.
+      const images = options.images || [];
+      images.forEach((img, index) => {
+        doc.addPage();
+        doc.font('DejaVu-Bold').fontSize(11).fillColor('#0b1b2e').text(`Załącznik nr ${index + 1}`, { width: contentWidth, lineGap: 2 });
+        doc.moveDown(0.2);
+        doc.font('DejaVu').fontSize(9.6).fillColor('#1f2937').text(img.label, { width: contentWidth, lineGap: 2 });
+        doc.moveDown(0.6);
+        const match = /^data:([^;]+);base64,(.+)$/.exec(img.dataUrl || '');
+        const isRaster = Boolean(match && /jpeg|jpg|png/i.test(match[1] || ''));
+        if (match && isRaster) {
+          try {
+            const buffer = Buffer.from(match[2], 'base64');
+            const top = doc.y;
+            const maxH = doc.page.height - doc.page.margins.bottom - top - 18;
+            doc.image(buffer, doc.page.margins.left, top, { fit: [contentWidth, Math.max(140, maxH)], align: 'center', valign: 'center' });
+          } catch {
+            doc.font('DejaVu').fontSize(9.5).fillColor('#1f2937').text('Nie udało się osadzić tego zdjęcia w PDF. Otwórz je w panelu.', { width: contentWidth });
+          }
+        } else {
+          doc.font('DejaVu').fontSize(9.5).fillColor('#1f2937').text('Tego zdjęcia nie można osadzić w PDF (format WEBP). Otwórz je w panelu.', { width: contentWidth });
+        }
       });
 
       // Stopka na każdej stronie.

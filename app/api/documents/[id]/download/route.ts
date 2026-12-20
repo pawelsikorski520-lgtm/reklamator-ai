@@ -1,5 +1,6 @@
 import { getCurrentUser } from '@/lib/auth';
-import { getDocument, logEvent } from '@/lib/db';
+import { getDb, getDocument, logEvent } from '@/lib/db';
+import { UPLOAD_KIND_LABELS } from '@/lib/constants';
 import { decryptText } from '@/lib/crypto';
 import { jsonError } from '@/lib/http';
 import { generatePdfBuffer } from '@/lib/pdf';
@@ -33,7 +34,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const asciiName = `${base}.${format}`;
   try {
     if (format === 'pdf') {
-      const buffer = await generatePdfBuffer(content, { title: doc.title });
+      const db = await getDb();
+      const uploadResult = await db.execute({ sql: 'SELECT kind, original_name, data_enc FROM uploads WHERE document_id = ? AND user_id = ? ORDER BY created_at ASC', args: [id, user.id] });
+      const uploadRows = uploadResult.rows as unknown as { kind: string; original_name: string; data_enc: string }[];
+      const images = uploadRows.map((u) => ({ dataUrl: u.data_enc, label: `${UPLOAD_KIND_LABELS[u.kind] || 'Dokument'}: ${u.original_name}` }));
+      const buffer = await generatePdfBuffer(content, { title: doc.title, images });
       await logEvent('document_downloaded', { format: 'pdf', type: doc.document_type }, user.id);
       return new Response(new Uint8Array(buffer), {
         headers: {
