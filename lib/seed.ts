@@ -51,6 +51,22 @@ export const PLANS_SEED: PlanSeed[] = [
     sortOrder: 0,
   },
   {
+    id: 'assistant',
+    name: 'Asystent',
+    priceGrosze: 999,
+    tagline: 'Pytaj Asystenta bez krótkotrwałego limitu.',
+    features: ['Do 200 pytań dziennie', 'Bez limitu 20 pytań na 10 minut', 'Pakiet dotyczy Asystenta AI', 'Płatność jednorazowa'],
+    complaintCredits: 0,
+    responseCredits: 0,
+    appealCredits: 0,
+    ocrCredits: 0,
+    docxAllowed: 0,
+    pdfAllowed: 0,
+    revisionsPerDoc: 0,
+    badge: 'Dla pytających',
+    sortOrder: 1,
+  },
+  {
     id: 'standard',
     name: 'Standard',
     priceGrosze: 1499,
@@ -64,7 +80,7 @@ export const PLANS_SEED: PlanSeed[] = [
     pdfAllowed: 1,
     revisionsPerDoc: 3,
     badge: 'Najczęściej wybierany',
-    sortOrder: 1,
+    sortOrder: 2,
   },
   {
     id: 'premium',
@@ -80,7 +96,7 @@ export const PLANS_SEED: PlanSeed[] = [
     pdfAllowed: 1,
     revisionsPerDoc: 3,
     badge: '',
-    sortOrder: 2,
+    sortOrder: 3,
   },
   {
     id: 'pro',
@@ -96,7 +112,7 @@ export const PLANS_SEED: PlanSeed[] = [
     pdfAllowed: 1,
     revisionsPerDoc: 5,
     badge: 'Dla wymagających',
-    sortOrder: 3,
+    sortOrder: 4,
   },
 ];
 

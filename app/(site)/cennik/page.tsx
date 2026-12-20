@@ -8,9 +8,9 @@ import { getCurrentUser } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Cennik – pakiety Standard, Premium i PRO',
+  title: 'Cennik – pakiety Asystent, Standard, Premium i PRO',
   description:
-    'Reklamator AI: bezpłatna analiza, pakiet Standard 14,99 zł, Premium 29,99 zł i PRO 39,99 zł. Jednorazowa płatność, PDF i DOCX, dostęp po potwierdzeniu płatności.',
+    'Reklamator AI: bezpłatna analiza, pakiet Asystent 9,99 zł, Standard 14,99 zł, Premium 29,99 zł i PRO 39,99 zł. Jednorazowa płatność, PDF i DOCX, dostęp po potwierdzeniu płatności.',
   alternates: { canonical: '/cennik' },
 };
 
@@ -56,7 +56,7 @@ export default async function PricingPage({
             </div>
             <div className="card card-pad">
               <h3 className="font-extrabold text-base mb-2">Limity funkcji AI</h3>
-              <p className="text-sm leading-relaxed m-0" style={{ color: 'var(--muted)' }}>Funkcje AI (pismo, analiza, asystent, odczyt zdjęć) korzystają z zewnętrznego dostawcy i mają limity dzienne oraz krótkotrwałe limity częstotliwości. Jeśli model AI jest chwilowo niedostępny, kredyt za nieudaną operację nie jest pobierany — wystarczy spróbować ponownie za chwilę.</p>
+              <p className="text-sm leading-relaxed m-0" style={{ color: 'var(--muted)' }}>Funkcje AI (pismo, analiza, asystent, odczyt zdjęć) korzystają z zewnętrznego dostawcy i mają limity dzienne oraz krótkotrwałe limity częstotliwości. Asystent jest darmowy z limitem 20 pytań na 10 minut. Pakiet Asystent (9,99 zł jednorazowo) znosi ten limit i pozwala zadać do 200 pytań dziennie. Jeśli model AI jest chwilowo niedostępny, kredyt za nieudaną operację nie jest pobierany — wystarczy spróbować ponownie za chwilę.</p>
             </div>
           </div>
 
@@ -77,7 +77,7 @@ export default async function PricingPage({
 
           <div className="alert alert-neutral mt-10 max-w-3xl mx-auto">
             <Info size={18} />
-            <span>Nie wiesz, który pakiet wybrać? Standard wystarczy na jedną reklamację z PDF. Premium dodaje analizę odpowiedzi sprzedawcy, jedno odwołanie i DOCX. PRO obejmuje wiele spraw oraz analizę zdjęć dokumentów. <Link href="/generator" className="link">Zacznij od bezpłatnej analizy</Link>.</span>
+            <span>Nie wiesz, który pakiet wybrać? Asystent (9,99 zł) znosi limit pytań do Asystenta AI i daje do 200 pytań dziennie. Standard wystarczy na jedną reklamację z PDF. Premium dodaje analizę odpowiedzi sprzedawcy, jedno odwołanie i DOCX. PRO obejmuje wiele spraw oraz analizę zdjęć dokumentów. <Link href="/generator" className="link">Zacznij od bezpłatnej analizy</Link>.</span>
           </div>
         </div>
       </section>
