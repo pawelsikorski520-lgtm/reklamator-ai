@@ -36,11 +36,13 @@ export const metadata: Metadata = {
     siteName: 'Reklamator AI',
     title: 'Reklamator AI – Twoja reklamacja gotowa w kilka minut',
     description: 'Twoje prawa. Nasza technologia. Twoja reklamacja gotowa w kilka minut.',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Reklamator AI – Twoja reklamacja gotowa w kilka minut' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Reklamator AI – Twoja reklamacja gotowa w kilka minut',
     description: 'Twoje prawa. Nasza technologia. Twoja reklamacja gotowa w kilka minut.',
+    images: ['/og-image.png'],
   },
   robots: { index: true, follow: true },
 };
