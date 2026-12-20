@@ -151,5 +151,5 @@ export const ticketSchema = z.object({
 });
 
 export const checkoutSchema = z.object({
-  planId: z.enum(['standard', 'premium', 'pro']),
+  planId: z.enum(['assistant', 'standard', 'premium', 'pro']),
 });
