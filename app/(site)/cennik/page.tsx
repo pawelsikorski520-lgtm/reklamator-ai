@@ -41,7 +41,7 @@ export default async function PricingPage({
         <div className="wrap">
           <PricingTable plans={plans} isLoggedIn={Boolean(user)} paymentsConfigured={stripeConfigured} testMode={testMode} autoCheckoutPlan={autoPlan} cancelled={sp.anulowano === '1'} />
 
-          <div className="grid md:grid-cols-3 gap-4 mt-10">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
             <div className="card card-pad">
               <h3 className="font-extrabold text-base mb-2">Co dokładnie kupujesz?</h3>
               <p className="text-sm leading-relaxed m-0" style={{ color: 'var(--muted)' }}>Pakiet to dostęp do wygenerowania i pobrania określonej liczby dokumentów oraz wskazanych funkcji AI. Nie jest to subskrypcja — nic nie odnawia się automatycznie.</p>
@@ -53,6 +53,10 @@ export default async function PricingPage({
             <div className="card card-pad">
               <h3 className="font-extrabold text-base mb-2">Potrzebujesz faktury?</h3>
               <p className="text-sm leading-relaxed m-0" style={{ color: 'var(--muted)' }}>Historia płatności jest dostępna w panelu. Dane do faktury i dane operatora uzupełnia administrator w ustawieniach aplikacji.</p>
+            </div>
+            <div className="card card-pad">
+              <h3 className="font-extrabold text-base mb-2">Limity funkcji AI</h3>
+              <p className="text-sm leading-relaxed m-0" style={{ color: 'var(--muted)' }}>Funkcje AI (pismo, analiza, asystent, odczyt zdjęć) korzystają z zewnętrznego dostawcy i mają limity dzienne oraz krótkotrwałe limity częstotliwości. Jeśli model AI jest chwilowo niedostępny, kredyt za nieudaną operację nie jest pobierany — wystarczy spróbować ponownie za chwilę.</p>
             </div>
           </div>
 

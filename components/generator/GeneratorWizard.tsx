@@ -692,7 +692,7 @@ export default function GeneratorWizard({
               </div>
               {canGenerate && (
                 <p className="text-xs mt-3 mb-0" style={{ color: 'var(--muted-2)' }}>
-                  Po wygenerowaniu zużyjemy 1 dokument z Twojego pakietu. Pismo zapisze się w panelu i będzie gotowe do edycji oraz pobrania.
+                  Po wygenerowaniu zużyjemy 1 dokument z Twojego pakietu. Pismo zapisze się w panelu i będzie gotowe do edycji oraz pobrania. Funkcje AI mają limity dzienne — jeśli model jest chwilowo niedostępny, kredyt nie zostanie pobrany i możesz spróbować ponownie.
                 </p>
               )}
             </div>

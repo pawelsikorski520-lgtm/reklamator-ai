@@ -40,6 +40,8 @@ Pisma, analizy i odpowiedzi Asystenta mogą być tworzone z wykorzystaniem model
 
 Podstawy prawne pochodzą z zamkniętej, zweryfikowanej bazy wiedzy. Model AI nie może dodawać przepisów ani terminów spoza tej bazy. Jeżeli model AI nie jest skonfigurowany, Serwis działa w trybie szablonowym i wyraźnie to oznacza.
 
+Funkcje AI (generowanie i korekta pism, analiza sprawy i odpowiedzi sprzedawcy, Asystent, odczyt zdjęć) korzystają z zewnętrznego dostawcy modeli AI. Dostępność tych funkcji zależy od tego dostawcy i podlega limitom dziennym oraz limitom częstotliwości zapytań. Operator nie gwarantuje, że funkcja AI będzie dostępna w każdej chwili. Jeżeli operacja AI nie zakończy się powodzeniem z powodu niedostępności lub błędu modelu, kredyt (dokument, analiza, odwołanie, odczyt zdjęcia) nie jest pobierany, a Użytkownik może ponowić próbę później. W przypadku trwałej niedostępności funkcji AI Użytkownik może złożyć reklamację usługi zgodnie z pkt 8 regulaminu.
+
 ## 6. Prawa i obowiązki Użytkownika
 
 Użytkownik odpowiada za zgodność ze stanem faktycznym informacji podanych w formularzach oraz za posiadanie prawa do przesłanych zdjęć i dokumentów. Użytkownik może edytować dokumenty, pobierać je w dostępnych formatach i usuwać ze swojego konta.
@@ -74,7 +76,7 @@ export default async function TermsPage() {
         <div className="wrap">
           <span className="eyebrow eyebrow-light">Dokumenty prawne</span>
           <h1>Regulamin serwisu</h1>
-          <p>Ostatnia aktualizacja: 19 grudnia 2026 r. {s.company_name ? `Operator: ${s.company_name}${s.company_address ? `, ${s.company_address}` : ''}.` : 'Dane Operatora znajdują się w zakładce Kontakt.'}</p>
+          <p>Ostatnia aktualizacja: 20 grudnia 2026 r. {s.company_name ? `Operator: ${s.company_name}${s.company_address ? `, ${s.company_address}` : ''}.` : 'Dane Operatora znajdują się w zakładce Kontakt.'}</p>
         </div>
       </section>
       <section className="section" style={{ paddingTop: 40, paddingBottom: 64 }}>

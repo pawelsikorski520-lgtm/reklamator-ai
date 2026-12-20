@@ -91,19 +91,19 @@ export async function callAiJson<T>(opts: CallOptions): Promise<AiResult<T>> {
         res = await request(false);
       } else {
         console.error('AI request 400:', firstBody.slice(0, 300));
-        return { ok: false, code: 'AI_ERROR', error: 'Model AI odrzucił zapytanie. Spróbuj ponownie za chwilę.' };
+        return { ok: false, code: 'AI_ERROR', error: 'Model AI odrzucił zapytanie. Spróbuj ponownie za chwilę. Kredyt nie został pobrany.' };
       }
     }
     if (!res.ok) {
       const body = await res.text();
       console.error('AI request error:', res.status, body.slice(0, 300));
       if (res.status === 401 || res.status === 403) {
-        return { ok: false, code: 'AI_ERROR', error: 'Klucz API modelu AI jest nieprawidłowy lub wygasł. Administrator powinien go zaktualizować.' };
+        return { ok: false, code: 'AI_ERROR', error: 'Klucz API modelu AI jest nieprawidłowy lub wygasł. Administrator powinien go zaktualizować. Kredyt nie został pobrany.' };
       }
       if (res.status === 429) {
-        return { ok: false, code: 'AI_ERROR', error: 'Model AI jest chwilowo przeciążony. Odczekaj chwilę i spróbuj ponownie.' };
+        return { ok: false, code: 'AI_ERROR', error: 'Model AI jest chwilowo przeciążony lub wykorzystano dzienny limit zapytań. Odczekaj chwilę i spróbuj ponownie. Kredyt nie został pobrany.' };
       }
-      return { ok: false, code: 'AI_ERROR', error: 'Model AI jest chwilowo niedostępny. Spróbuj ponownie za chwilę.' };
+      return { ok: false, code: 'AI_ERROR', error: 'Model AI jest chwilowo niedostępny. Spróbuj ponownie za chwilę. Kredyt nie został pobrany.' };
     }
     const json = (await res.json()) as { choices?: { message?: { content?: string | { type?: string; text?: string }[] } }[] };
     const content = json.choices?.[0]?.message?.content;
@@ -111,12 +111,12 @@ export async function callAiJson<T>(opts: CallOptions): Promise<AiResult<T>> {
     const parsed = extractJson(text);
     if (!parsed || typeof parsed !== 'object') {
       console.error('AI returned non-JSON content');
-      return { ok: false, code: 'AI_ERROR', error: 'Model AI zwrócił odpowiedź w nieprawidłowym formacie. Spróbuj ponownie.' };
+      return { ok: false, code: 'AI_ERROR', error: 'Model AI zwrócił odpowiedź w nieprawidłowym formacie. Spróbuj ponownie. Kredyt nie został pobrany.' };
     }
     return { ok: true, data: parsed as T, model };
   } catch (error) {
     console.error('AI fetch error:', error instanceof Error ? error.message : 'unknown');
-    return { ok: false, code: 'AI_ERROR', error: 'Nie udało się połączyć z modelem AI. Sprawdź połączenie i spróbuj ponownie.' };
+    return { ok: false, code: 'AI_ERROR', error: 'Nie udało się połączyć z modelem AI. Sprawdź połączenie i spróbuj ponownie. Kredyt nie został pobrany.' };
   }
 }
 
