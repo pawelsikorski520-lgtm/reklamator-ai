@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth';
 import { getDb, getPlan, logEvent, nowIso } from '@/lib/db';
 import { fulfillPurchase, grantPlanByAdmin } from '@/lib/payments';
+import { scryptPassword } from '@/lib/crypto';
 
 function str(fd: FormData, key: string): string {
   return String(fd.get(key) ?? '').trim();
@@ -45,6 +46,32 @@ export async function updateUserRole(fd: FormData) {
   await db1.execute({ sql: 'UPDATE users SET role = ?, updated_at = ? WHERE id = ?', args: [role, nowIso(), userId] });
   revalidatePath(path);
   done(path, role === 'admin' ? 'Nadano uprawnienia administratora.' : 'Odebrano uprawnienia administratora.');
+}
+
+export async function adminResetUserPassword(fd: FormData) {
+  const path = '/admin/uzytkownicy';
+  const admin = await guard(path);
+  const userId = str(fd, 'userId');
+  const password = String(fd.get('newPassword') ?? '');
+  if (!userId) fail(path, 'Brak użytkownika.');
+  if (password.length < 10) fail(path, 'Nowe hasło musi mieć co najmniej 10 znaków.');
+  if (password.length > 200) fail(path, 'Hasło może mieć maksymalnie 200 znaków.');
+  if (password !== password.trim()) fail(path, 'Hasło nie może zaczynać się ani kończyć spacją.');
+  const dbPw = await getDb();
+  const existsResult = await dbPw.execute({ sql: 'SELECT id FROM users WHERE id = ?', args: [userId] });
+  if (!existsResult.rows[0]) fail(path, 'Nie znaleziono użytkownika.');
+  const now = nowIso();
+  await dbPw.batch(
+    [
+      { sql: 'UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?', args: [scryptPassword(password), now, userId] },
+      { sql: 'DELETE FROM sessions WHERE user_id = ?', args: [userId] },
+      { sql: 'DELETE FROM password_resets WHERE user_id = ?', args: [userId] },
+    ],
+    'write',
+  );
+  await logEvent('admin_password_reset', { byAdmin: admin.id }, userId);
+  revalidatePath(path);
+  done(path, userId === admin.id ? 'Hasło administratora zmienione. Zaloguj się ponownie nowym hasłem.' : 'Hasło użytkownika zostało zmienione. Przekaż mu nowe hasło — poprzednie nie działa, a aktywne sesje wygasły.');
 }
 
 export async function adminGrantPlan(fd: FormData) {

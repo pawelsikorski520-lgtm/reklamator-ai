@@ -3,7 +3,7 @@ import { Search, UserPlus } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth';
 import { getDb, getPlans } from '@/lib/db';
 import { formatDatePl, formatShortDate } from '@/lib/format';
-import { adminGrantPlan, updateUserRole } from '@/app/admin/actions';
+import { adminGrantPlan, adminResetUserPassword, updateUserRole } from '@/app/admin/actions';
 import Flash from '@/components/admin/Flash';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +29,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
       <div className="page-head">
         <div>
           <h1>Użytkownicy</h1>
-          <p>Zarządzaj rolami i ręcznie nadawaj pakiety (np. w ramach wsparcia lub testów). Nadane pakiety nie są liczone do przychodu.</p>
+          <p>Zarządzaj rolami, ręcznie nadawaj pakiety (np. w ramach wsparcia lub testów) i ustawiaj nowe hasło, gdy użytkownik je zapomni. Nadane pakiety nie są liczone do przychodu.</p>
         </div>
       </div>
       <Flash msg={sp.msg} blad={sp.blad} />
@@ -47,10 +47,10 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead>
-              <tr><th>Użytkownik</th><th>Rola</th><th>Rejestracja</th><th>Dokumenty</th><th>Środki</th><th>Wydatki</th><th>Nadaj pakiet</th><th>Rola</th></tr>
+              <tr><th>Użytkownik</th><th>Rola</th><th>Rejestracja</th><th>Dokumenty</th><th>Środki</th><th>Wydatki</th><th>Nadaj pakiet</th><th>Nowe hasło</th><th>Rola</th></tr>
             </thead>
             <tbody>
-              {filtered.length === 0 && <tr><td colSpan={8} className="text-center py-6" style={{ color: 'var(--muted)' }}>Brak użytkowników spełniających kryteria.</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan={9} className="text-center py-6" style={{ color: 'var(--muted)' }}>Brak użytkowników spełniających kryteria.</td></tr>}
               {filtered.map((u) => (
                 <tr key={u.id}>
                   <td>
@@ -71,6 +71,13 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                       </select>
                       <input name="note" className="input" placeholder="Powód (opcjonalnie)" maxLength={300} aria-label="Notatka do nadania pakietu" />
                       <button type="submit" className="btn btn-primary btn-sm"><UserPlus size={14} /> Nadaj</button>
+                    </form>
+                  </td>
+                  <td>
+                    <form action={adminResetUserPassword} className="admin-inline-form">
+                      <input type="hidden" name="userId" value={u.id} />
+                      <input name="newPassword" className="input" type="text" placeholder="Nowe hasło (min. 10 znaków)" minLength={10} maxLength={200} required autoComplete="off" aria-label={`Nowe hasło dla ${u.email}`} />
+                      <button type="submit" className="btn btn-outline btn-sm">Ustaw hasło</button>
                     </form>
                   </td>
                   <td>
