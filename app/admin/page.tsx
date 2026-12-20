@@ -70,7 +70,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       <div className="grid sm:grid-cols-3 gap-4 mb-6">
         <div className="card card-pad !p-4 flex items-center gap-3">
           <span className="ico w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0" style={{ background: 'var(--mint)', color: 'var(--green-ink)' }}><CreditCard size={17} /></span>
-          <div className="text-sm"><b>Konfiguracja Stripe:</b> {config.stripe && config.stripeWebhook ? <span className="badge badge-green">aktywna</span> : <span className="badge badge-amber">brak kluczy</span>}<div className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>Płatności: {pending} oczekujących</div></div>
+          <div className="text-sm"><b>Płatności:</b> {config.stripe && config.stripeWebhook ? <span className="badge badge-green">Stripe + przelew</span> : <span className="badge badge-green">przelew i BLIK na telefon</span>}<div className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>Stripe: {config.stripe && config.stripeWebhook ? 'aktywny' : 'wyłączony (opcjonalny)'} · {pending} oczekujących wpłat</div></div>
         </div>
         <div className="card card-pad !p-4 flex items-center gap-3">
           <span className="ico w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0" style={{ background: 'var(--mint)', color: 'var(--green-ink)' }}><Bot size={17} /></span>

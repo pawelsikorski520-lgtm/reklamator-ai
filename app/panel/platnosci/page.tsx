@@ -141,7 +141,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
           </div>
           <div className="side-card" style={{ background: 'var(--paper)' }}>
             <h3><Info size={16} className="text-[color:var(--green-dark)]" /> Jak działa potwierdzenie?</h3>
-            <p>Po zapłacie w Stripe wracasz na tę stronę. Status sprawdzamy bezpośrednio u operatora i przez webhook. Pakiet aktywuje się dopiero po potwierdzeniu płatności — nigdy wcześniej. Jeśli płatność nie powiedzie się, środki nie są pobierane.</p>
+            <p>Po wybraniu pakietu zobaczysz dane do przelewu: numer konta albo numer do BLIK-a na telefon. Pakiet aktywuje się po potwierdzeniu wpłaty przez administratora — nigdy wcześniej. Status sprawdzisz na tej stronie w tabeli płatności.</p>
           </div>
         </div>
       </div>
