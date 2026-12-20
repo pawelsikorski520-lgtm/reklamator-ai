@@ -96,7 +96,7 @@ export default function TransferBox({ owner, account, blikAvailable = false, amo
                     <button type="button" className="btn btn-primary btn-sm shrink-0" onClick={() => void copy('blik', blikDigits)}>
                       {copied === 'blik' ? <Check size={14} /> : <Copy size={14} />} {copied === 'blik' ? 'Skopiowano' : 'Kopiuj numer'}
                     </button>
-                    <button type="button" className="btn btn-outline btn-sm shrink-0" onClick={() => setShowBlik(false)}>Ukryj</button>
+                    <button type="button" className="btn btn-outline btn-sm shrink-0" onClick={() => { setBlikPhone(null); setBlikError(null); }}>Ukryj</button>
                   </div>
                 ) : (
                   <button type="button" className="btn btn-outline btn-sm shrink-0" onClick={() => void revealBlik()} disabled={blikLoading}>
