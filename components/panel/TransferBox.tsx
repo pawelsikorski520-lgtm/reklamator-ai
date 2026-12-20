@@ -6,7 +6,7 @@ import { Check, Copy } from 'lucide-react';
 interface Props {
   owner: string;
   account: string;
-  blikPhone?: string;
+  blikAvailable?: boolean;
   amountLabel: string;
   title: string;
 }
@@ -17,11 +17,32 @@ function formatPhone(raw: string): string {
   return raw.trim();
 }
 
-export default function TransferBox({ owner, account, blikPhone = '', amountLabel, title }: Props) {
+export default function TransferBox({ owner, account, blikAvailable = false, amountLabel, title }: Props) {
   const [copied, setCopied] = useState<string | null>(null);
-  const [showBlik, setShowBlik] = useState(false);
-  const blikDigits = blikPhone.replace(/\D/g, '');
-  const blikFormatted = formatPhone(blikPhone);
+  const [blikPhone, setBlikPhone] = useState<string | null>(null);
+  const [blikLoading, setBlikLoading] = useState(false);
+  const [blikError, setBlikError] = useState<string | null>(null);
+  const showBlik = blikPhone !== null;
+  const blikDigits = (blikPhone || '').replace(/\D/g, '');
+  const blikFormatted = blikPhone ? formatPhone(blikPhone) : '';
+
+  async function revealBlik() {
+    setBlikLoading(true);
+    setBlikError(null);
+    try {
+      const res = await fetch('/api/blik-phone', { cache: 'no-store' });
+      const data = (await res.json()) as { ok?: boolean; phone?: string; error?: string };
+      if (res.ok && data.phone) {
+        setBlikPhone(data.phone);
+      } else {
+        setBlikError(data.error || 'Nie udało się pobrać numeru. Odśwież stronę i spróbuj ponownie.');
+      }
+    } catch {
+      setBlikError('Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.');
+    } finally {
+      setBlikLoading(false);
+    }
+  }
 
   async function copy(key: string, value: string) {
     try {
@@ -61,7 +82,7 @@ export default function TransferBox({ owner, account, blikPhone = '', amountLabe
             </div>
           </div>
 
-          {blikDigits.length >= 9 && (
+          {blikAvailable && (
             <div className="rounded-xl border p-4" style={{ borderColor: 'var(--line)', background: 'var(--paper)' }}>
               <div className="text-xs uppercase tracking-wide" style={{ color: 'var(--muted)' }}>BLIK na telefon</div>
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -78,11 +99,14 @@ export default function TransferBox({ owner, account, blikPhone = '', amountLabe
                     <button type="button" className="btn btn-outline btn-sm shrink-0" onClick={() => setShowBlik(false)}>Ukryj</button>
                   </div>
                 ) : (
-                  <button type="button" className="btn btn-outline btn-sm shrink-0" onClick={() => setShowBlik(true)}>Pokaż numer</button>
+                  <button type="button" className="btn btn-outline btn-sm shrink-0" onClick={() => void revealBlik()} disabled={blikLoading}>
+                    {blikLoading ? 'Pobieram…' : 'Pokaż numer'}
+                  </button>
                 )}
               </div>
+              {blikError && <p className="mt-2 mb-0 text-xs" role="alert" style={{ color: '#b42318' }}>{blikError}</p>}
               <p className="mt-2 mb-0 text-xs" style={{ color: 'var(--muted)', lineHeight: 1.6 }}>
-                Szybka wpłata z aplikacji bankowej: wybierz „BLIK na telefon”, wpisz powyższy numer, kwotę <b>{amountLabel}</b> i tytuł <b className="font-mono">{title}</b>. Prowizji nie pobieramy.
+                Szybka wpłata z aplikacji bankowej: wybierz „BLIK na telefon”, wpisz {showBlik ? 'powyższy numer' : 'numer (kliknij „Pokaż numer”)'}, kwotę <b>{amountLabel}</b> i tytuł <b className="font-mono">{title}</b>. Prowizji nie pobieramy.
               </p>
             </div>
           )}
@@ -110,7 +134,7 @@ export default function TransferBox({ owner, account, blikPhone = '', amountLabe
         </div>
 
         <ol className="mt-5 mb-0 pl-5 grid gap-2 text-sm list-decimal" style={{ lineHeight: 1.65 }}>
-          <li>Zaloguj się do swojej bankowości i zrób zwykły przelew na powyższy numer konta{blikDigits.length >= 9 ? ' albo wyślij BLIK-iem na telefon (numer po kliknięciu „Pokaż numer”)' : ''}.</li>
+          <li>Zaloguj się do swojej bankowości i zrób zwykły przelew na powyższy numer konta{blikAvailable ? ' albo wyślij BLIK-iem na telefon (numer po kliknięciu „Pokaż numer”)' : ''}.</li>
           <li>Wpisz dokładnie kwotę <b>{amountLabel}</b> i tytuł <b className="font-mono">{title}</b> — po tytule rozpoznamy Twoją wpłatę.</li>
           <li>Po zaksięgowaniu wpłaty administrator potwierdzi ją w panelu. Pakiet aktywuje się wtedy automatycznie.</li>
           <li>Nie musisz nic więcej klikać. Status sprawdzisz w zakładce „Płatności i pakiety”.</li>
