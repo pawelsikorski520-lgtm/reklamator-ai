@@ -28,6 +28,13 @@ export const metadata: Metadata = {
     'Reklamator AI pomaga polskim konsumentom napisać reklamację, odwołanie lub wezwanie do zapłaty. Zweryfikowane podstawy prawne, AI, PDF i DOCX oraz przypomnienia o terminach.',
   keywords: ['reklamacja', 'pismo reklamacyjne', 'prawa konsumenta', 'generator reklamacji', 'AI', 'Reklamator AI'],
   applicationName: 'Reklamator AI',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'Reklamator AI',
+  },
+  formatDetection: { telephone: false },
   authors: [{ name: 'Reklamator AI' }],
   openGraph: {
     type: 'website',
@@ -51,6 +58,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: '#050d18',
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

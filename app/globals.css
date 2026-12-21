@@ -892,3 +892,39 @@ html, body { max-width: 100%; overflow-x: clip; }
 .site-footer.app-footer { padding: 32px 0 16px; }
 .site-footer.app-footer .footer-grid { gap: 24px; }
 .site-footer.app-footer .footer-bottom { margin-top: 24px; padding-top: 14px; }
+@media (max-width: 760px) {
+  .site-footer.app-footer { padding: 20px 0 12px; }
+  .site-footer.app-footer .footer-grid { display: none; }
+  .site-footer.app-footer .footer-bottom { margin-top: 0; padding-top: 0; font-size: .72rem; }
+}
+
+/* ===== BOTTOM APP NAV (mobile) ===== */
+.bottom-nav {
+  display: none;
+}
+@media (max-width: 760px) {
+  .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    background: rgba(5, 13, 24, 0.96); backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .bottom-nav a {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 2px; border-radius: 10px;
+    color: #9fb0c1; font-size: .62rem; font-weight: 700;
+    text-decoration: none; transition: color .15s ease, background .15s ease;
+  }
+  .bottom-nav a svg { color: inherit; }
+  .bottom-nav a.active { color: var(--green-bright); }
+  .bottom-nav a.active svg { color: var(--green-bright); }
+  .bottom-nav a:hover { color: #fff; }
+  /* lift page content above bottom nav */
+  .site-main { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ===== COMPACT PAGE HERO (app-like) ===== */
+.page-hero { padding: 28px 0 32px; }
+.page-hero h1 { font-size: clamp(1.5rem, 3.4vw, 2.2rem); margin: 8px 0 8px; }
+.page-hero p { font-size: .9rem; }

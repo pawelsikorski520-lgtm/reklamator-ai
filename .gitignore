@@ -13,3 +13,4 @@ tsconfig.tsbuildinfo
 /.open-next/
 /.wrangler/
 .vercel
+.env*

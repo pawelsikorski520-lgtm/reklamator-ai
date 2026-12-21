@@ -1,0 +1,14 @@
+{
+  "name": "Reklamator AI",
+  "short_name": "Reklamator",
+  "description": "Twoja reklamacja gotowa w kilka minut",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050d18",
+  "theme_color": "#050d18",
+  "orientation": "portrait-primary",
+  "lang": "pl",
+  "icons": [
+    { "src": "/brand/logo-reklamator-ai-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
